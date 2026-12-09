@@ -1,0 +1,22 @@
+# Normalización multiplataforma (Windows local + Linux CI + macOS iOS builds)
+* text=auto eol=lf
+
+# Scripts de Windows
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Scripts Unix / macOS (Gradle wrapper, Podfiles, shell)
+*.sh text eol=lf
+gradlew text eol=lf
+Podfile text eol=lf
+
+# Activos binarios
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.pdf binary
+*.docx binary
