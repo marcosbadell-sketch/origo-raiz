@@ -4,13 +4,15 @@ Esta guía define el flujo oficial de control de versiones, ramas, etiquetado se
 
 ---
 
-## 1. Esquema de Versionado (SemVer 2.0.0)
+## 1. Esquema de Versionado (SemVer 2.0.0) y Criterio de Hito Objetivo
 
-Cada versión oficial sigue el formato **`vMAJOR.MINOR.PATCH`** (por ejemplo, `v1.0.0`):
+Cada versión oficial sigue el formato **`vMAJOR.MINOR.PATCH`** (por ejemplo, `v1.0.0`), y **solo se cierra al alcanzar un hito objetivo completo y validado** (nunca en commits parciales o pruebas intermedias):
 
-- **`PATCH` (`v1.0.1`)**: correcciones de errores, ajustes visuales menores o mejoras de tests sin romper funcionalidades ni contratos.
-- **`MINOR` (`v1.1.0`)**: nuevas funcionalidades retrocompatibles (nuevas vistas, mejoras del motor de animación o analítica) manteniendo intactos `domain.ts`, `OrigoDatabase version(1)` y `backup.ts` (`schema_version: 1`).
+- **`PATCH` (`v1.0.1`)**: corrección cerrada y verificada de fallos relevantes o regresiones en producción/móvil sin romper funcionalidades ni contratos.
+- **`MINOR` (`v1.1.0`)**: hito funcional o visual completo y aprobado (p. ej., evolución completa de animaciones SVG, nueva capacidad de entrenamiento/analítica o empaquetado nativo Capacitor), manteniendo intactos `domain.ts`, `OrigoDatabase version(1)` y `backup.ts` (`schema_version: 1`).
 - **`MAJOR` (`v2.0.0`)**: cambios incompatibles en arquitectura, contratos de dominio o migraciones de esquema de datos (requiere aprobación explícita y plan de migración de IndexedDB/backup).
+
+> **Regla de oro:** El trabajo intermedio se desarrolla en ramas (`feat/*`, `fix/*`, `exp/*`) y se registra bajo `## [Sin publicar]` en [CHANGELOG.md](../CHANGELOG.md). Solo cuando el hito esté validado y el usuario confirme su cierre se emite el tag `vX.Y.Z` y se publica la GitHub Release oficial (gestionable también directamente desde GitHub Web si Git CLI no tiene credenciales guardadas).
 
 ### Regla de sincronización obligatoria
 El workflow `.github/workflows/release.yml` exige que los siguientes cuatro puntos coincidan exactamente antes de publicar una release:

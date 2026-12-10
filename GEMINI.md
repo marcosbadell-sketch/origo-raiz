@@ -29,3 +29,14 @@ Fuente Única de Verdad (SSOT): `PRD & Arquitectura Maestra - ORIGO (RAÍZ).docx
   - `npm run build`
 - **Tests por regla biológica**: Toda regla biológica implementada requiere cobertura determinista en Vitest.
 - **Trazabilidad**: Al cerrar cada etapa o sub-etapa, actualizar `PROGRESS.md` antes de pasar a la siguiente.
+
+## 4. Control de Versiones y Cierre de Releases en GitHub
+- **Cierre exclusivo por hito objetivo (nunca en commits intermedios)**:
+  - No crear tags oficiales (`vX.Y.Z`) ni publicar Releases en cambios parciales, ajustes menores aislados o experimentos en curso. Esos cambios se trabajan en ramas (`feat/*`, `fix/*`, `exp/*`) y se anotan en `CHANGELOG.md` bajo `## [Sin publicar]`.
+  - Solo se cierra una nueva versión oficial cuando se alcanza un **hito objetivo verificable** (con todas las comprobaciones `tsc`, `typecheck`, `oxlint --deny-warnings`, `vitest` y `build` en verde y validación explícita del usuario):
+    - `PATCH` (`vX.Y.Z+1`): corrección cerrada de fallos relevantes o regresiones en producción/móvil.
+    - `MINOR` (`vX.Y+1.0`): bloque funcional o visual completo, probado y aprobado por el usuario, compatible con el esquema de datos actual.
+    - `MAJOR` (`vX+1.0.0`): cambio estructural incompatible o migración de `OrigoDatabase` / `schema_version` con aprobación explícita.
+- **Publicación gestionada por el agente al cerrar un hito**:
+  - Cuando el usuario confirme el cierre del hito, el agente sincroniza `origo-app/package.json`, `origo-app/package-lock.json`, `CHANGELOG.md` y `PROGRESS.md`, valida todo en local, crea el commit `chore(release): vX.Y.Z` y la etiqueta anotada `vX.Y.Z`.
+  - Para subir sin bloqueos, usar siempre `git -c credential.interactive=never -c core.askPass=` (nunca dejar un `git push` interactivo colgado). Si el push de tag por terminal requiere credenciales o el usuario prefiere gestión completa en GitHub, el agente completa la publicación de la Release y su verificación directamente en GitHub Web mediante el subagente `browser` y comprueba que `.github/workflows/release.yml` termine en verde con los artefactos PWA y `SHA256SUMS.txt`.
