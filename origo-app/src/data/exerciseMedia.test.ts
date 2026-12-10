@@ -251,6 +251,7 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
     ])
     const verifiedDynamicApparatus = new Set<SceneApparatus>()
 
+    const geometryViolations: string[] = []
     for (const sceneId of MEDIA_SCENE_IDS) {
       const scene = EXERCISE_VISUAL_SCENES[sceneId]
       const stages = buildSceneCycleStages(scene)
@@ -262,8 +263,9 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
         'return',
       ])
       for (const stage of stages) {
-        expect(stage.label.trim().length).toBeGreaterThanOrEqual(4)
-        expect(stage.cue.trim().length).toBeGreaterThanOrEqual(12)
+        if (stage.label.trim().length < 4 || stage.cue.trim().length < 12) {
+          geometryViolations.push(`${sceneId} stage ${stage.index} texto corto`)
+        }
       }
 
       // Ciclo multifase real: transición (fase 2) y retorno (fase 4) son posturas distintas entre sí y frente a inicio/pico
@@ -306,45 +308,46 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
           postSeam.pose[key].x - startFrame.pose[key].x,
           postSeam.pose[key].y - startFrame.pose[key].y,
         )
-        expect(
-          seamStep,
-          `${sceneId} salto excesivo en empalme de bucle (${key})`,
-        ).toBeLessThan(12)
-        expect(
-          Math.abs(seamStep - nextStep),
-          `${sceneId} discontinuidad de velocidad en empalme (${key})`,
-        ).toBeLessThan(6)
+        if (seamStep >= 12) {
+          geometryViolations.push(
+            `${sceneId} salto excesivo en empalme (${key}): ${seamStep.toFixed(2)}`,
+          )
+        }
+        if (Math.abs(seamStep - nextStep) >= 6) {
+          geometryViolations.push(
+            `${sceneId} discontinuidad de velocidad en empalme (${key}): ${Math.abs(seamStep - nextStep).toFixed(2)}`,
+          )
+        }
       }
 
       const visitedStages = new Set<number>()
       for (const u of sampleSteps) {
         const sampled = sampleExerciseAnimationFrame(scene, u)
         visitedStages.add(sampled.activeStageIndex)
-        const joints = Object.values(sampled.pose)
-        for (const pt of joints) {
-          expect(pt.x, `${sceneId}@${u} joint.x`).toBeGreaterThanOrEqual(
-            SVG_SAFE_MIN_X,
-          )
-          expect(pt.x, `${sceneId}@${u} joint.x`).toBeLessThanOrEqual(
-            SVG_SAFE_MAX_X,
-          )
-          expect(pt.y, `${sceneId}@${u} joint.y`).toBeGreaterThanOrEqual(
-            SVG_SAFE_MIN_Y,
-          )
-          expect(pt.y, `${sceneId}@${u} joint.y`).toBeLessThanOrEqual(
-            SVG_SAFE_MAX_Y,
-          )
+        for (const pt of Object.values(sampled.pose)) {
+          if (
+            pt.x < SVG_SAFE_MIN_X ||
+            pt.x > SVG_SAFE_MAX_X ||
+            pt.y < SVG_SAFE_MIN_Y ||
+            pt.y > SVG_SAFE_MAX_Y
+          ) {
+            geometryViolations.push(`${sceneId}@${u} joint fuera de safe bounds`)
+          }
         }
 
         // Volúmenes anatómicos (cápsulas redondeadas con arcos reales, torso limpio, pelvis y cabeza direccional) dentro del viewBox sin NaN
-        expect(sampled.volumetric.torsoPath).toMatch(/^M .* C .* A .* C .* A .* Z$/)
-        expect(sampled.volumetric.chestFrontEdgePath).toMatch(/^M .* Q /)
-        expect(sampled.volumetric.pelvisPath).toMatch(/^M .* A .* Z$/)
-        expect(sampled.volumetric.headProfilePath).toMatch(/^M .* Z$/)
-        expect(sampled.volumetric.headFaceCuePath).toMatch(/^M /)
-        expect(sampled.volumetric.neckPath).toContain(' A ')
-        expect(sampled.volumetric.torsoPath).not.toContain('NaN')
-        expect(sampled.volumetric.headProfilePath).not.toContain('NaN')
+        if (
+          !/^M .* C .* A .* C .* A .* Z$/.test(sampled.volumetric.torsoPath) ||
+          !/^M .* Q /.test(sampled.volumetric.chestFrontEdgePath) ||
+          !/^M .* A .* Z$/.test(sampled.volumetric.pelvisPath) ||
+          !/^M .* Z$/.test(sampled.volumetric.headProfilePath) ||
+          !sampled.volumetric.headFaceCuePath.startsWith('M ') ||
+          !sampled.volumetric.neckPath.includes(' A ') ||
+          sampled.volumetric.torsoPath.includes('NaN') ||
+          sampled.volumetric.headProfilePath.includes('NaN')
+        ) {
+          geometryViolations.push(`${sceneId}@${u} path anatómico inválido`)
+        }
         for (const limbPath of [
           sampled.volumetric.farLeft.upperArm,
           sampled.volumetric.farLeft.forearm,
@@ -357,22 +360,26 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
           sampled.volumetric.nearRight.shin,
           sampled.volumetric.nearRight.foot,
         ]) {
-          expect(limbPath).toContain(' A ')
-          expect(limbPath.endsWith('Z')).toBe(true)
-          expect(limbPath).not.toContain('NaN')
+          if (
+            !limbPath.includes(' A ') ||
+            !limbPath.endsWith('Z') ||
+            limbPath.includes('NaN')
+          ) {
+            geometryViolations.push(`${sceneId}@${u} cápsula de extremidad inválida`)
+          }
         }
-        expect(sampled.volumetric.boundingPoints.length).toBeGreaterThanOrEqual(
-          20,
-        )
+        if (sampled.volumetric.boundingPoints.length < 20) {
+          geometryViolations.push(`${sceneId}@${u} pocos boundingPoints`)
+        }
         for (const pt of sampled.volumetric.boundingPoints) {
-          expect(pt.x, `${sceneId}@${u} volumetric.x`).toBeGreaterThanOrEqual(4)
-          expect(pt.x, `${sceneId}@${u} volumetric.x`).toBeLessThanOrEqual(
-            SVG_VIEWBOX_WIDTH - 4,
-          )
-          expect(pt.y, `${sceneId}@${u} volumetric.y`).toBeGreaterThanOrEqual(4)
-          expect(pt.y, `${sceneId}@${u} volumetric.y`).toBeLessThanOrEqual(
-            SVG_VIEWBOX_HEIGHT - 4,
-          )
+          if (
+            pt.x < 4 ||
+            pt.x > SVG_VIEWBOX_WIDTH - 4 ||
+            pt.y < 4 ||
+            pt.y > SVG_VIEWBOX_HEIGHT - 4
+          ) {
+            geometryViolations.push(`${sceneId}@${u} volumetric fuera de viewBox`)
+          }
         }
 
         // También audita el modo miniatura (compact = true) con grosor reforzado sin salir del viewBox
@@ -383,43 +390,47 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
           'bilateral',
           true,
         )
-        expect(compactSampled.volumetric.thicknessScale).toBeGreaterThan(
-          sampled.volumetric.thicknessScale,
-        )
-        expect(compactSampled.volumetric.pelvisRadius).toBeGreaterThan(
-          sampled.volumetric.pelvisRadius,
-        )
+        if (
+          compactSampled.volumetric.thicknessScale <=
+            sampled.volumetric.thicknessScale ||
+          compactSampled.volumetric.pelvisRadius <=
+            sampled.volumetric.pelvisRadius
+        ) {
+          geometryViolations.push(`${sceneId}@${u} compact sin refuerzo de volumen`)
+        }
         for (const pt of compactSampled.volumetric.boundingPoints) {
-          expect(pt.x, `${sceneId}@${u} compact.x`).toBeGreaterThanOrEqual(4)
-          expect(pt.x, `${sceneId}@${u} compact.x`).toBeLessThanOrEqual(
-            SVG_VIEWBOX_WIDTH - 4,
-          )
-          expect(pt.y, `${sceneId}@${u} compact.y`).toBeGreaterThanOrEqual(4)
-          expect(pt.y, `${sceneId}@${u} compact.y`).toBeLessThanOrEqual(
-            SVG_VIEWBOX_HEIGHT - 4,
-          )
+          if (
+            pt.x < 4 ||
+            pt.x > SVG_VIEWBOX_WIDTH - 4 ||
+            pt.y < 4 ||
+            pt.y > SVG_VIEWBOX_HEIGHT - 4
+          ) {
+            geometryViolations.push(`${sceneId}@${u} compact fuera de viewBox`)
+          }
         }
 
         // Sombra dentro del viewBox
-        expect(sampled.shadow.cx - sampled.shadow.rx).toBeGreaterThanOrEqual(2)
-        expect(sampled.shadow.cx + sampled.shadow.rx).toBeLessThanOrEqual(
-          SVG_VIEWBOX_WIDTH - 2,
-        )
-        expect(sampled.shadow.cy + sampled.shadow.ry).toBeLessThanOrEqual(
-          SVG_VIEWBOX_HEIGHT - 2,
-        )
+        if (
+          sampled.shadow.cx - sampled.shadow.rx < 2 ||
+          sampled.shadow.cx + sampled.shadow.rx > SVG_VIEWBOX_WIDTH - 2 ||
+          sampled.shadow.cy + sampled.shadow.ry > SVG_VIEWBOX_HEIGHT - 2
+        ) {
+          geometryViolations.push(`${sceneId}@${u} sombra fuera de viewBox`)
+        }
 
         // Geometría dinámica del aparato estrictamente dentro del viewBox
-        expect(sampled.apparatus.controlPoints.length).toBeGreaterThanOrEqual(2)
+        if (sampled.apparatus.controlPoints.length < 2) {
+          geometryViolations.push(`${sceneId}@${u} aparato sin puntos de control`)
+        }
         for (const pt of sampled.apparatus.controlPoints) {
-          expect(pt.x, `${sceneId}@${u} apparatus.x`).toBeGreaterThanOrEqual(4)
-          expect(pt.x, `${sceneId}@${u} apparatus.x`).toBeLessThanOrEqual(
-            SVG_VIEWBOX_WIDTH - 4,
-          )
-          expect(pt.y, `${sceneId}@${u} apparatus.y`).toBeGreaterThanOrEqual(4)
-          expect(pt.y, `${sceneId}@${u} apparatus.y`).toBeLessThanOrEqual(
-            SVG_VIEWBOX_HEIGHT - 4,
-          )
+          if (
+            pt.x < 4 ||
+            pt.x > SVG_VIEWBOX_WIDTH - 4 ||
+            pt.y < 4 ||
+            pt.y > SVG_VIEWBOX_HEIGHT - 4
+          ) {
+            geometryViolations.push(`${sceneId}@${u} aparato fuera de viewBox`)
+          }
         }
       }
       expect(visitedStages.size).toBe(CYCLE_STAGE_COUNT)
@@ -440,6 +451,7 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
       }
     }
 
+    expect(geometryViolations).toEqual([])
     expect(verifiedDynamicApparatus.size).toBe(dynamicApparatusSet.size)
   })
 
@@ -492,6 +504,7 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
     const denseStepsCount = 40
     expect(EXERCISES).toHaveLength(113)
 
+    const continuityViolations: string[] = []
     // 1. Continuidad C1 / suavidad de trayectoria y cierre exacto 0 ≡ 1 en los 113 ejercicios (con su lateralidad real)
     for (const exercise of EXERCISES) {
       const { scene } = resolveExerciseVisualSpec(exercise)
@@ -536,16 +549,28 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
 
         // Ningún punto volumétrico ni aparato sale jamás del viewBox en miniatura compacta
         for (const pt of curr.volumetric.boundingPoints) {
-          expect(pt.x).toBeGreaterThanOrEqual(4)
-          expect(pt.x).toBeLessThanOrEqual(SVG_VIEWBOX_WIDTH - 4)
-          expect(pt.y).toBeGreaterThanOrEqual(4)
-          expect(pt.y).toBeLessThanOrEqual(SVG_VIEWBOX_HEIGHT - 4)
+          if (
+            pt.x < 4 ||
+            pt.x > SVG_VIEWBOX_WIDTH - 4 ||
+            pt.y < 4 ||
+            pt.y > SVG_VIEWBOX_HEIGHT - 4
+          ) {
+            continuityViolations.push(
+              `${exercise.id} (${scene.id}) volumetric fuera de viewBox en paso ${i}`,
+            )
+          }
         }
         for (const pt of curr.apparatus.controlPoints) {
-          expect(pt.x).toBeGreaterThanOrEqual(4)
-          expect(pt.x).toBeLessThanOrEqual(SVG_VIEWBOX_WIDTH - 4)
-          expect(pt.y).toBeGreaterThanOrEqual(4)
-          expect(pt.y).toBeLessThanOrEqual(SVG_VIEWBOX_HEIGHT - 4)
+          if (
+            pt.x < 4 ||
+            pt.x > SVG_VIEWBOX_WIDTH - 4 ||
+            pt.y < 4 ||
+            pt.y > SVG_VIEWBOX_HEIGHT - 4
+          ) {
+            continuityViolations.push(
+              `${exercise.id} (${scene.id}) apparatus fuera de viewBox en paso ${i}`,
+            )
+          }
         }
 
         for (const key of jointKeys) {
@@ -557,17 +582,20 @@ describe('ORIGO (RAÍZ) — Hito 3 Etapa 4: Media Enriquecida Offline (Exercise.
           const stepDist = Math.hypot(vNextX, vNextY)
           const accelDist = Math.hypot(vNextX - vPrevX, vNextY - vPrevY)
 
-          expect(
-            stepDist,
-            `${exercise.id} (${scene.id}) salto brusco en paso ${i}/${denseStepsCount} [${key}]`,
-          ).toBeLessThan(18)
-          expect(
-            accelDist,
-            `${exercise.id} (${scene.id}) cambio brusco de velocidad en paso ${i}/${denseStepsCount} [${key}]`,
-          ).toBeLessThan(9.5)
+          if (stepDist >= 18) {
+            continuityViolations.push(
+              `${exercise.id} (${scene.id}) salto brusco en paso ${i}/${denseStepsCount} [${key}]: ${stepDist.toFixed(2)}`,
+            )
+          }
+          if (accelDist >= 9.5) {
+            continuityViolations.push(
+              `${exercise.id} (${scene.id}) cambio brusco de velocidad en paso ${i}/${denseStepsCount} [${key}]: ${accelDist.toFixed(2)}`,
+            )
+          }
         }
       }
     }
+    expect(continuityViolations).toEqual([])
 
     // 2. Lateralidad física clara en el propio gesto (Der en etapa 2 vs Izq en etapa 4) para familias alternas
     const alternatingShowcaseIds = [
