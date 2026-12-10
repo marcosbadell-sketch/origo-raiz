@@ -897,58 +897,69 @@ export function TodaySessionPage({
           </section>
         )}
 
-        {/* Barra de acceso rápido bien anclada en Hoy: Generar sesión + Test de estado físico */}
+        {/* Barra superior única de acciones en Hoy: Generar Sesión del Día + Test de estado físico */}
         <section
-          aria-label="Accesos rápidos de Hoy"
-          className="flex flex-col gap-3 rounded-2xl border-2 border-amber-400/50 bg-neutral-900 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          aria-label="Acciones principales de Hoy"
+          className="space-y-2.5 rounded-2xl border border-amber-400/45 bg-neutral-900 p-3.5 sm:px-5 sm:py-4"
         >
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleGenerateSession}
-              disabled={isGenerating}
-              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-black text-neutral-950 shadow-lg transition-colors hover:bg-amber-300 disabled:opacity-60 sm:flex-none"
-            >
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {isGenerating ? 'Generando sesión...' : 'Generar Sesión del Día'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowFitnessTestModal(true)}
-              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-sky-400/60 bg-sky-950/40 px-4 py-2.5 text-sm font-bold text-sky-100 transition-colors hover:border-sky-300 hover:bg-sky-950/70 sm:flex-none"
-            >
-              <Timer className="h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
-              Test de estado físico
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-300">
-            {liveFitnessEvaluation.latest_test ? (
-              <span
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${
-                  liveFitnessEvaluation.verdict === 'improving'
-                    ? 'border-emerald-500/60 bg-emerald-950/40 text-emerald-200'
-                    : liveFitnessEvaluation.verdict === 'declining'
-                      ? 'border-orange-500/60 bg-orange-950/40 text-orange-200'
-                      : 'border-sky-500/50 bg-sky-950/40 text-sky-200'
-                }`}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleGenerateSession}
+                disabled={isGenerating}
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-black text-neutral-950 shadow-lg transition-colors hover:bg-amber-300 disabled:opacity-60 sm:flex-none"
               >
-                Test físico: {liveFitnessEvaluation.latest_scores.composite_score}/100 ·{' '}
-                {liveFitnessEvaluation.verdict === 'improving'
-                  ? 'Mejorando'
-                  : liveFitnessEvaluation.verdict === 'declining'
-                    ? 'Retroceso'
-                    : liveFitnessEvaluation.verdict === 'steady'
-                      ? 'Estable'
-                      : 'Base activa'}
-              </span>
-            ) : (
-              <span className="text-[11px] text-neutral-400">
-                Registra un test de fuerza, 50 m y cardio para calibrar tu nivel real.
-              </span>
-            )}
+                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {isGenerating ? 'Generando sesión...' : 'Generar Sesión del Día'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowFitnessTestModal(true)}
+                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-sky-400/55 bg-sky-950/35 px-4 py-2.5 text-sm font-bold text-sky-100 transition-colors hover:border-sky-300 hover:bg-sky-950/65 sm:flex-none"
+              >
+                <Timer className="h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+                Test de estado físico
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-300">
+              {liveFitnessEvaluation.latest_test ? (
+                <span
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                    liveFitnessEvaluation.verdict === 'improving'
+                      ? 'border-emerald-500/60 bg-emerald-950/40 text-emerald-200'
+                      : liveFitnessEvaluation.verdict === 'declining'
+                        ? 'border-orange-500/60 bg-orange-950/40 text-orange-200'
+                        : 'border-sky-500/50 bg-sky-950/40 text-sky-200'
+                  }`}
+                >
+                  Test físico: {liveFitnessEvaluation.latest_scores.composite_score}/100 ·{' '}
+                  {liveFitnessEvaluation.verdict === 'improving'
+                    ? 'Mejorando'
+                    : liveFitnessEvaluation.verdict === 'declining'
+                      ? 'Retroceso'
+                      : liveFitnessEvaluation.verdict === 'steady'
+                        ? 'Estable'
+                        : 'Base activa'}
+                </span>
+              ) : (
+                <span className="text-[11px] text-neutral-400">
+                  Registra un test de fuerza, 50 m y cardio para calibrar tu nivel real.
+                </span>
+              )}
+            </div>
           </div>
+
+          {checkInWarning && (
+            <p
+              role="status"
+              className="border-t border-neutral-800 pt-2 text-xs font-medium text-amber-300"
+            >
+              {checkInWarning}
+            </p>
+          )}
         </section>
 
         <section className="rounded-2xl border-2 border-neutral-800 bg-neutral-900 p-4 sm:p-5">
@@ -1079,33 +1090,6 @@ export function TodaySessionPage({
           onEnergyChange={setPerceivedEnergy}
           onNotesChange={setCheckInNotes}
         />
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleGenerateSession}
-            disabled={isGenerating}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-base font-black text-neutral-950 shadow-lg transition-colors hover:bg-amber-300 disabled:opacity-60 sm:w-auto"
-          >
-            <Sparkles className="h-5 w-5" aria-hidden="true" />
-            {isGenerating ? 'Generando sesión...' : 'Generar Sesión del Día'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowFitnessTestModal(true)}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-sky-400/60 bg-sky-950/35 px-4 py-3 text-sm font-bold text-sky-100 transition-colors hover:border-sky-300 hover:bg-sky-950/65 sm:w-auto"
-          >
-            <Timer className="h-4 w-4 text-sky-300" aria-hidden="true" />
-            Test de estado físico
-          </button>
-
-          {checkInWarning && (
-            <p className="text-xs font-medium text-amber-300">
-              {checkInWarning}
-            </p>
-          )}
-        </div>
 
         {plan && (
           <div ref={planSectionRef}>

@@ -20,6 +20,12 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
+
+  svg [role='button'],
+  svg [role='button']:focus,
+  svg [role='button']:focus-visible {
+    outline: none;
+  }
 }
 
 .safe-top {

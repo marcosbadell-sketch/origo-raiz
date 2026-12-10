@@ -117,3 +117,23 @@
   - `ci.yml`: verificación automática en `main` y PRs (`tsc --noEmit`, `typecheck`, `oxlint --deny-warnings`, `vitest run`, build raíz y build relativo `./` para Capacitor).
   - `deploy-pages.yml`: despliegue automático HTTPS a GitHub Pages con `VITE_BASE_PATH=/origo-raiz/` para instalación inmediata en Android e iPhone.
 - [x] **Verificaciones pasadas**: `npx tsc --noEmit`, `npm run typecheck`, `npm run lint -- --deny-warnings` (`0 warnings, 0 errors`), `npx vitest run` (`18 suites, 116 tests`), y `npm run build` en modos `/`, `/origo-raiz/` y `./`.
+
+
+---
+
+## Motor de Animación SVG Direccional, 44 Escenas Diferenciadas, Guías Estilo Freeletics (Qué/Cómo/Por qué) y Barra Superior Única en Hoy ✅ COMPLETADA (10/12/2026)
+
+### Entregables completados
+- [x] **Invariantes preservados al 100 %**: `src/types/domain.ts`, `OrigoDatabase version(1)`, `src/db/backup.ts` (`schema_version: 1`), `src/engine/trafficLight.ts`, todo `src/engine/` y el catálogo congelado de 113 ejercicios (`src/data/exercises.ts`, `src/data/catalog/*.ts`) intactos; cero llamadas de red y cero archivos de vídeo.
+- [x] **Diferenciación biomecánica real en 44 escenas (15 nuevas escenas especializadas en `origo-app/src/data/exerciseMedia.ts` y `origo-app/src/data/exerciseAnimation.ts`)**:
+  - **7 patrones de salto y explosividad diferenciados** con trayectorias físicas propias de 8 nodos: `svg:broad-jump` (salto horizontal con vuelo parabólico y aterrizaje adelante), `svg:frogger-squat` (salto de rana desde plancha alta a sentadilla profunda con pies por fuera de manos), `svg:burpee-flow` (suelo con pecho controlado + salto vertical overhead), `svg:sprawl-reaction` (plancha sólida + vuelta erguida sin salto vertical), `svg:adumu-spring` (rebote elástico vertical alto en el sitio), `svg:directional-pogo` (rebotes laterales rápidos entre 3 marcas de apoyo) y `svg:plyo-split-lunge` (zancada pliométrica con cambio aéreo `Der ↔ Izq`).
+  - **Sentadilla referencia Freeletics (`svg:freeletics-squat`)**, `svg:cossack-squat` (desplazamiento lateral profundo), **barra diferenciada** (`svg:pullup-strict` barbilla sobre barra vs. `svg:primate-hang` cuelgue descompresivo vs. `svg:hanging-leg-raise`), **suelo/empuje/cuadrupedia diferenciados** (`svg:hindu-dive`, `svg:forearm-quadruped` sobre antebrazos sin carga de muñeca, `svg:bird-dog-reach`, `svg:mountain-climbers`) y **supino diferenciado** (`svg:jackknife-vup` cierre en V, `svg:dead-bug-supine` mesa 90°-90° vs. `svg:shoulder-bridge`).
+- [x] **Claridad direccional inequívoca, convención cromática limpia y guías Freeletics ("Qué · Cómo · Por qué", `ExerciseVisualGuide.tsx`)**:
+  - Orientación explícita en las **44/44 escenas** (`SCENE_ORIENTATION_MAP`), perfil facial con nariz/barbilla + visor ámbar o torso frontal en V con hombros separados, pies direccionales y convención 100 % opaca (**Marfil claro = `Der` · Azul acero = `Izq` · Grafito = torso/pelvis · Ámbar = mirada / aparato / lado líder**), sin barra amarilla ni capas semitransparentes.
+  - **Guías visuales de rango de movimiento y alineación (`romGuides`)**: línea de profundidad `90°` en sentadillas/ranas, referencia de barbilla sobre barra en dominadas, línea de alineación neutra en planchas/puentes y marcas de salto/locomoción.
+  - **Ficha concisa "Qué · Cómo · Por qué" + `romStandard` (`resolveExerciseTechniqueBrief`)** cubriendo los 113 ejercicios en modal (`full`), cronómetro en vivo (`live`) y tarjetas de sesión (`preview`) sin saturar visualmente la interfaz.
+- [x] **Cabecera única en Hoy (`TodaySessionPage.tsx`) y selector anatómico sin recuadro blanco de foco (`DualBodyAnatomySvg.tsx`, `src/index.css`)**:
+  - Botón único **Generar Sesión del Día** junto a **Test de estado físico** arriba en `Acciones principales de Hoy`, y selector anatómico sin rectángulo blanco envolvente de foco.
+- [x] **Pruebas y verificaciones en verde**:
+  - `origo-app/src/data/exerciseMedia.test.ts` (8 tests: 113/113 ejercicios, 44 escenas dentro de `viewBox="0 0 220 146"`, diferenciación real de los 7 saltos/explosivos, sentadilla Freeletics, barra, cuadrupedia y supino, muestreo denso de 40 pasos × 113 ejercicios con cierre `0 ≡ 1`, orientación explícita y ficha Qué/Cómo/Por qué 113/113) + `origo-app/src/components/ExerciseAnimationIntegration.test.tsx` (4 tests).
+  - `npx tsc --noEmit`, `npm --prefix origo-app run typecheck`, `npm --prefix origo-app run lint -- --deny-warnings` (`0 warnings, 0 errors` en 73 archivos), `npm --prefix origo-app test` (`19 suites, 125 tests`) y `npm --prefix origo-app run build` (PWA 15 entradas precacheadas).

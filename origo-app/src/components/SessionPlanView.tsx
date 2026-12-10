@@ -24,6 +24,7 @@ import {
   type PostSessionFeeling,
   type RpeScale,
 } from '../types/domain'
+import { ExerciseVisualGuide } from './ExerciseVisualGuide'
 import {
   EQUIPMENT_LABELS,
   SESSION_PHASE_LABELS,
@@ -319,23 +320,29 @@ export function SessionPlanView({
           </div>
 
           {optionalBreathExercise && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-950 p-4">
-              <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                  Guía opcional de respiración y descarga (fuera de bloques)
-                </span>
-                <h4 className="text-sm font-bold text-neutral-100">
-                  {optionalBreathExercise.name}
-                </h4>
-                <p className="text-xs text-neutral-400">
-                  Impacto 0 en las 10 zonas corporales. Úsala solo si te aporta
-                  calma sin molestia alguna.
-                </p>
+            <div className="flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3.5">
+                <ExerciseVisualGuide
+                  exercise={optionalBreathExercise}
+                  variant="preview"
+                />
+                <div className="min-w-0 space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                    Guía opcional de respiración y descarga (fuera de bloques)
+                  </span>
+                  <h4 className="text-sm font-bold text-neutral-100">
+                    {optionalBreathExercise.name}
+                  </h4>
+                  <p className="text-xs text-neutral-400">
+                    Impacto 0 en las 10 zonas corporales. Úsala solo si te
+                    aporta calma sin molestia alguna.
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => onInspectExercise(optionalBreathExercise)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-bold text-amber-300 hover:border-amber-400"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-bold text-amber-300 hover:border-amber-400"
               >
                 <BookOpen className="h-4 w-4" aria-hidden="true" />
                 Ver pasos
@@ -384,45 +391,71 @@ export function SessionPlanView({
                         key={`${block.exercise_id}-${index}`}
                         className="space-y-3 rounded-2xl border border-neutral-800 bg-neutral-950 p-4"
                       >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-md bg-neutral-800 px-2 py-0.5 text-[11px] font-bold text-neutral-200">
-                                {trace.slot_label}
-                              </span>
-                              <span className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-0.5 text-[11px] font-semibold text-neutral-300">
-                                {SELECTION_SOURCE_LABELS[trace.selection_source]}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300">
-                                <Clock
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                />
-                                {formatDurationMinSec(
-                                  block.planned_duration_sec,
-                                )}
-                              </span>
-                              {gpsEligible && (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/50 bg-sky-950/40 px-2 py-0.5 text-[11px] font-bold text-sky-200">
-                                  <MapPin
-                                    className="h-3 w-3 shrink-0"
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="flex items-start gap-3.5">
+                            {exercise && (
+                              <ExerciseVisualGuide
+                                exercise={exercise}
+                                variant="preview"
+                              />
+                            )}
+
+                            <div className="min-w-0 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded-md bg-neutral-800 px-2 py-0.5 text-[11px] font-bold text-neutral-200">
+                                  {trace.slot_label}
+                                </span>
+                                <span className="rounded-md bg-neutral-900 px-2 py-0.5 text-[11px] font-medium text-neutral-400">
+                                  {SELECTION_SOURCE_LABELS[trace.selection_source]}
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300">
+                                  <Clock
+                                    className="h-3.5 w-3.5"
                                     aria-hidden="true"
                                   />
-                                  GPS local
+                                  {formatDurationMinSec(
+                                    block.planned_duration_sec,
+                                  )}
                                 </span>
+                                {gpsEligible && (
+                                  <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/50 bg-sky-950/40 px-2 py-0.5 text-[11px] font-bold text-sky-200">
+                                    <MapPin
+                                      className="h-3 w-3 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    GPS local
+                                  </span>
+                                )}
+                              </div>
+
+                              <h4 className="text-base font-bold leading-snug text-neutral-50">
+                                {exercise?.name ?? block.exercise_id}
+                              </h4>
+
+                              {exercise && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {exercise.required_equipment.map((eq) => (
+                                    <span
+                                      key={eq}
+                                      className="inline-flex items-center gap-1 rounded-md bg-neutral-900 px-2 py-0.5 text-[11px] font-medium text-neutral-300"
+                                    >
+                                      <Dumbbell
+                                        className="h-3 w-3 text-amber-400"
+                                        aria-hidden="true"
+                                      />
+                                      {EQUIPMENT_LABELS[eq]}
+                                    </span>
+                                  ))}
+                                </div>
                               )}
                             </div>
-
-                            <h4 className="text-base font-bold text-neutral-50">
-                              {exercise?.name ?? block.exercise_id}
-                            </h4>
                           </div>
 
                           {exercise && (
                             <button
                               type="button"
                               onClick={() => onInspectExercise(exercise)}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs font-bold text-amber-300 hover:border-amber-400"
+                              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-bold text-amber-300 transition-colors hover:border-amber-400"
                             >
                               <BookOpen
                                 className="h-4 w-4"
@@ -433,7 +466,7 @@ export function SessionPlanView({
                           )}
                         </div>
 
-                        <div className="rounded-xl border border-amber-500/35 bg-amber-950/20 px-3 py-2 text-xs">
+                        <div className="rounded-xl bg-amber-950/20 px-3 py-2 text-xs">
                           <div className="flex items-center gap-1.5 font-bold text-amber-300">
                             <ShieldAlert
                               className="h-3.5 w-3.5 shrink-0"
@@ -441,27 +474,10 @@ export function SessionPlanView({
                             />
                             Criterio de parada: {stopping.title}
                           </div>
-                          <p className="mt-1 text-neutral-300">
+                          <p className="mt-0.5 text-neutral-300">
                             {stopping.guidance}
                           </p>
                         </div>
-
-                        {exercise && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {exercise.required_equipment.map((eq) => (
-                              <span
-                                key={eq}
-                                className="inline-flex items-center gap-1 rounded-lg border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-[11px] font-semibold text-neutral-300"
-                              >
-                                <Dumbbell
-                                  className="h-3 w-3 text-amber-400"
-                                  aria-hidden="true"
-                                />
-                                {EQUIPMENT_LABELS[eq]}
-                              </span>
-                            ))}
-                          </div>
-                        )}
 
                         {(substitutedFrom || block.adaptation_note) && (
                           <div className="rounded-xl border border-orange-500/40 bg-orange-950/25 px-3 py-2 text-xs text-orange-100">

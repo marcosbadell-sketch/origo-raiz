@@ -1,24 +1,197 @@
-import { Pause, Play, Sparkles } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import {
+  CYCLE_STAGE_COUNT,
+  getSceneCycleDurationMs,
+  normalizeCyclePhase,
+  resolveExerciseLaterality,
+  resolveExerciseTechniqueBrief,
+  sampleExerciseAnimationFrame,
+  SVG_VIEWBOX_HEIGHT,
+  SVG_VIEWBOX_WIDTH,
+  type ActiveLeadSide,
+  type CycleKeyframeStage,
+  type CycleStageIndex,
+  type DynamicApparatusGeometry,
+  type ExerciseLateralityInfo,
+  type InterpolatedSceneFrame,
+  type SceneEnvironmentCues,
+} from '../data/exerciseAnimation'
 import {
   resolveExerciseVisualSpec,
   type ExerciseVisualScene,
-  type SceneApparatus,
-  type StickPoseFrame,
 } from '../data/exerciseMedia'
 import { BODY_ZONES, BODY_ZONE_LABELS, type Exercise } from '../types/domain'
 
+export type ExerciseVisualGuideVariant = 'full' | 'live' | 'preview' | 'compact'
+
+export type ExerciseAnimationState = 'playing' | 'paused' | 'reduced-motion'
+
 export interface ExerciseVisualGuideProps {
   exercise: Exercise
-  variant?: 'full' | 'compact'
+  variant?: ExerciseVisualGuideVariant
+  autoPlay?: boolean
+  className?: string
 }
 
-function renderApparatusSvg(
-  apparatus: SceneApparatus,
-  frame: StickPoseFrame,
-  activePhase: 'a' | 'b',
+const STAGE_DOT_CLASSES: Readonly<Record<CycleKeyframeStage['role'], string>> =
+  {
+    start: 'bg-amber-400',
+    transition: 'bg-sky-400',
+    peak: 'bg-emerald-400',
+    return: 'bg-neutral-300',
+  }
+
+const STAGE_BUTTON_ACTIVE_CLASSES: Readonly<
+  Record<CycleKeyframeStage['role'], string>
+> = {
+  start: 'border-amber-400/90 bg-amber-400/15 text-amber-200',
+  transition: 'border-sky-400/90 bg-sky-400/15 text-sky-200',
+  peak: 'border-emerald-400/90 bg-emerald-400/15 text-emerald-200',
+  return: 'border-neutral-400/80 bg-neutral-700/35 text-neutral-100',
+}
+
+function readPrefersReducedMotion(): boolean {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function'
+  ) {
+    return false
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(readPrefersReducedMotion)
+
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return
+    }
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const handleChange = (event: MediaQueryListEvent) => {
+      setReduced(event.matches)
+    }
+
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', handleChange)
+      return () => {
+        mql.removeEventListener('change', handleChange)
+      }
+    }
+    return undefined
+  }, [])
+
+  return reduced
+}
+
+function useDocumentVisible(): boolean {
+  const [visible, setVisible] = useState<boolean>(() =>
+    typeof document === 'undefined'
+      ? true
+      : document.visibilityState !== 'hidden',
+  )
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return
+    }
+    const handleVisibility = () => {
+      setVisible(document.visibilityState !== 'hidden')
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [])
+
+  return visible
+}
+
+function CycleStagePills({
+  stages,
+  activeStageIndex,
+  compact = false,
+}: {
+  stages: readonly CycleKeyframeStage[]
+  activeStageIndex: CycleStageIndex
+  compact?: boolean
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`flex items-center gap-1 ${compact ? 'w-full' : 'w-24'}`}
+    >
+      {stages.map((stage) => {
+        const active = stage.index === activeStageIndex
+        return (
+          <span
+            key={stage.index}
+            className={`h-1 flex-1 rounded-full transition-colors ${
+              active ? STAGE_DOT_CLASSES[stage.role] : 'bg-neutral-800'
+            }`}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+function LateralityLegend({
+  leadSide,
+  detailed = false,
+}: {
+  leadSide: ActiveLeadSide
+  detailed?: boolean
+}) {
+  const rightActive = leadSide === 'right' || leadSide === 'both'
+  const leftActive = leadSide === 'left' || leadSide === 'both'
+
+  return (
+    <span className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[10px] font-semibold">
+      <span
+        className={`inline-flex items-center gap-1 ${
+          rightActive ? 'text-neutral-100' : 'text-neutral-400'
+        }`}
+      >
+        <span
+          className="inline-block h-2 w-2 rounded-full border border-neutral-400 bg-neutral-100"
+          aria-hidden="true"
+        />
+        {detailed ? 'Der (claro)' : 'Der'}
+      </span>
+      <span
+        className={`inline-flex items-center gap-1 ${
+          leftActive ? 'text-blue-300' : 'text-neutral-400'
+        }`}
+      >
+        <span
+          className="inline-block h-2 w-2 rounded-full border border-blue-400 bg-blue-500"
+          aria-hidden="true"
+        />
+        {detailed ? 'Izq (azul)' : 'Izq'}
+      </span>
+      {detailed && (
+        <span className="inline-flex items-center gap-1 text-amber-300">
+          <span
+            className="inline-block h-2 w-2 rounded-full bg-amber-400"
+            aria-hidden="true"
+          />
+          Mirada / aparato
+        </span>
+      )}
+    </span>
+  )
+}
+
+function renderDynamicApparatusSvg(
+  geometry: DynamicApparatusGeometry,
+  pose: InterpolatedSceneFrame['pose'],
 ) {
-  switch (apparatus) {
+  switch (geometry.apparatus) {
     case 'bar':
       return (
         <g aria-hidden="true">
@@ -28,7 +201,7 @@ function renderApparatusSvg(
             x2="192"
             y2="16"
             stroke="#f59e0b"
-            strokeWidth="4"
+            strokeWidth="4.2"
             strokeLinecap="round"
           />
           <line
@@ -37,7 +210,7 @@ function renderApparatusSvg(
             x2="36"
             y2="136"
             stroke="#404040"
-            strokeWidth="2"
+            strokeWidth="1.75"
             strokeDasharray="4 4"
           />
           <line
@@ -46,191 +219,262 @@ function renderApparatusSvg(
             x2="184"
             y2="136"
             stroke="#404040"
-            strokeWidth="2"
+            strokeWidth="1.75"
             strokeDasharray="4 4"
           />
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
+          <line
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
         </g>
       )
-    case 'rings':
+
+    case 'rings': {
+      const rx = geometry.ringRx ?? 7.5
+      const ry = geometry.ringRy ?? 7.5
+      const centerA = geometry.ringCenterA ?? pose.handA
+      const centerB = geometry.ringCenterB ?? pose.handB
+      const anchorAx = geometry.ringAnchorAx ?? centerA.x
+      const anchorBx = geometry.ringAnchorBx ?? centerB.x
       return (
         <g aria-hidden="true">
           <line
-            x1={frame.handA.x}
+            x1={anchorAx}
             y1="6"
-            x2={frame.handA.x}
-            y2={Math.max(12, frame.handA.y - 8)}
-            stroke="#737373"
-            strokeWidth="2"
+            x2={centerA.x}
+            y2={Math.max(10, centerA.y - ry)}
+            stroke="#a1a1aa"
+            strokeWidth="2.1"
           />
           <line
-            x1={frame.handB.x}
+            x1={anchorBx}
             y1="6"
-            x2={frame.handB.x}
-            y2={Math.max(12, frame.handB.y - 8)}
-            stroke="#737373"
-            strokeWidth="2"
+            x2={centerB.x}
+            y2={Math.max(10, centerB.y - ry)}
+            stroke="#a1a1aa"
+            strokeWidth="2.1"
           />
-          <circle
-            cx={frame.handA.x}
-            cy={frame.handA.y}
-            r="8"
+          <ellipse
+            cx={centerA.x}
+            cy={centerA.y}
+            rx={rx}
+            ry={ry}
             fill="none"
             stroke="#f59e0b"
             strokeWidth="3"
           />
-          <circle
-            cx={frame.handB.x}
-            cy={frame.handB.y}
-            r="8"
+          <ellipse
+            cx={centerB.x}
+            cy={centerB.y}
+            rx={rx}
+            ry={ry}
             fill="none"
             stroke="#f59e0b"
             strokeWidth="3"
           />
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
+          <line
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
         </g>
       )
+    }
+
     case 'sled': {
-      const sledOffsetX = Math.max(-8, Math.min(8, frame.handA.x - 156))
+      const sledX = geometry.sledX ?? 158
       return (
         <g aria-hidden="true">
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
-          <g transform={`translate(${sledOffsetX} 0)`}>
-            <rect
-              x="156"
-              y="112"
-              width="38"
-              height="20"
-              rx="3"
-              fill="#262626"
-              stroke="#f59e0b"
-              strokeWidth="2.5"
+          <line
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
+          <rect
+            x={sledX - 2}
+            y="112"
+            width="38"
+            height="20"
+            rx="3.5"
+            fill="#27272a"
+            stroke="#f59e0b"
+            strokeWidth="2.5"
+          />
+          <line
+            x1={sledX}
+            y1="62"
+            x2={sledX}
+            y2="112"
+            stroke="#f59e0b"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+          />
+          <line
+            x1={sledX - 8}
+            y1="133"
+            x2={sledX + 38}
+            y2="133"
+            stroke="#d4d4d8"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+        </g>
+      )
+    }
+
+    case 'rope':
+      return (
+        <g aria-hidden="true">
+          <line
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
+          {geometry.ropePathB && (
+            <path
+              d={geometry.ropePathB}
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              opacity="0.72"
             />
-            <line
-              x1="160"
-              y1="62"
-              x2="160"
-              y2="112"
+          )}
+          {geometry.ropePathA && (
+            <path
+              d={geometry.ropePathA}
+              fill="none"
               stroke="#f59e0b"
               strokeWidth="3.5"
               strokeLinecap="round"
             />
-            <line
-              x1="150"
-              y1="133"
-              x2="198"
-              y2="133"
-              stroke="#a3a3a3"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-          </g>
+          )}
+          <circle cx="200" cy="77" r="4.2" fill="#d4d4d8" />
         </g>
       )
-    }
-    case 'rope': {
-      const midX = Math.round((frame.handA.x + 200) / 2)
-      const crestY = activePhase === 'a' ? frame.handA.y - 22 : frame.handA.y + 24
-      const midY = activePhase === 'a' ? 78 : 66
-      const lowerCrestY =
-        activePhase === 'a' ? frame.handB.y + 14 : frame.handB.y - 16
-      return (
-        <g aria-hidden="true">
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
-          <path
-            d={`M ${frame.handB.x} ${frame.handB.y} Q ${midX - 18} ${lowerCrestY} ${midX + 4} 84 T 200 78`}
-            fill="none"
-            stroke="#b45309"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            opacity="0.8"
-          />
-          <path
-            d={`M ${frame.handA.x} ${frame.handA.y} Q ${midX - 16} ${crestY} ${midX + 4} ${midY} T 200 76`}
-            fill="none"
-            stroke="#f59e0b"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-          />
-          <circle cx="200" cy="77" r="4.5" fill="#a3a3a3" />
-        </g>
-      )
-    }
+
     case 'clubbell': {
-      const tipX = activePhase === 'a' ? frame.handB.x + 18 : frame.handB.x - 26
-      const tipY = activePhase === 'a' ? frame.handB.y - 26 : frame.handB.y - 4
-      const headX = activePhase === 'a' ? tipX + 3 : tipX - 3
-      const headY = activePhase === 'a' ? tipY - 4 : tipY - 1
+      const tip = geometry.clubbellShaftEnd ?? {
+        x: pose.handB.x + 12,
+        y: pose.handB.y - 18,
+      }
+      const head = geometry.clubbellHeadCenter ?? tip
+      const headRadius = geometry.clubbellHeadRadius ?? 5
       return (
         <g aria-hidden="true">
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
           <line
-            x1={frame.handB.x}
-            y1={frame.handB.y}
-            x2={tipX}
-            y2={tipY}
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
+          <line
+            x1={pose.handB.x}
+            y1={pose.handB.y}
+            x2={tip.x}
+            y2={tip.y}
             stroke="#f59e0b"
             strokeWidth="4"
             strokeLinecap="round"
           />
-          <circle cx={headX} cy={headY} r="5.5" fill="#f59e0b" />
+          <circle cx={head.x} cy={head.y} r={headRadius} fill="#fbbf24" />
         </g>
       )
     }
+
     case 'odd_object': {
-      const objCx = frame.handA.x + 4
-      const objCy = activePhase === 'a' ? frame.handA.y + 2 : frame.handA.y - 2
+      const center = geometry.oddObjectCenter ?? pose.handA
+      const rx = geometry.oddObjectRx ?? 13.5
+      const ry = geometry.oddObjectRy ?? 9.5
+      const rot = geometry.oddObjectRotationDeg ?? 0
       return (
         <g aria-hidden="true">
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
+          <line
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
           <ellipse
-            cx={objCx}
-            cy={objCy}
-            rx="14"
-            ry="10"
-            fill="#451a03"
-            stroke="#f59e0b"
+            cx={center.x}
+            cy={center.y}
+            rx={rx}
+            ry={ry}
+            transform={`rotate(${rot} ${center.x} ${center.y})`}
+            fill="#78350f"
+            stroke="#fbbf24"
             strokeWidth="2.5"
           />
         </g>
       )
     }
+
     case 'staff': {
-      const dx = frame.handB.x - frame.handA.x
-      const dy = frame.handB.y - frame.handA.y
-      const len = Math.hypot(dx, dy) || 1
-      const extX = (dx / len) * 18
-      const extY = (dy / len) * 18
+      const start = geometry.staffStart ?? pose.handA
+      const end = geometry.staffEnd ?? pose.handB
       return (
         <g aria-hidden="true">
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
           <line
-            x1={frame.handA.x - extX}
-            y1={frame.handA.y - extY}
-            x2={frame.handB.x + extX}
-            y2={frame.handB.y + extY}
-            stroke="#f59e0b"
-            strokeWidth="3.5"
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
+          <line
+            x1={start.x}
+            y1={start.y}
+            x2={end.x}
+            y2={end.y}
+            stroke="#fbbf24"
+            strokeWidth="3.6"
             strokeLinecap="round"
-            opacity="0.85"
+            opacity="0.92"
           />
         </g>
       )
     }
+
     case 'parallettes':
       return (
         <g aria-hidden="true">
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
+          <line
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
           <path
             d="M 54 134 L 54 118 L 92 118 L 92 134"
             fill="none"
             stroke="#f59e0b"
-            strokeWidth="3.5"
+            strokeWidth="3.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </g>
       )
+
     case 'hill':
       return (
         <g aria-hidden="true">
@@ -239,17 +483,33 @@ function renderApparatusSvg(
             fill="#1c1917"
             stroke="#f59e0b"
             strokeWidth="2"
-            opacity="0.85"
+            opacity="0.88"
           />
         </g>
       )
+
     case 'wall':
       return (
         <g aria-hidden="true">
-          <line x1="184" y1="12" x2="184" y2="136" stroke="#525252" strokeWidth="4" />
-          <line x1="16" y1="136" x2="204" y2="136" stroke="#3f3f46" strokeWidth="2" />
+          <line
+            x1="184"
+            y1="12"
+            x2="184"
+            y2="136"
+            stroke="#71717a"
+            strokeWidth="3.8"
+          />
+          <line
+            x1="16"
+            y1="136"
+            x2="204"
+            y2="136"
+            stroke="#52525b"
+            strokeWidth="1.75"
+          />
         </g>
       )
+
     case 'floor':
     default:
       return (
@@ -259,380 +519,915 @@ function renderApparatusSvg(
           y1="136"
           x2="204"
           y2="136"
-          stroke="#3f3f46"
-          strokeWidth="2"
+          stroke="#52525b"
+          strokeWidth="1.75"
         />
       )
   }
 }
 
-function renderFigureSvg(
-  frame: StickPoseFrame,
-  markerIdPrefix: string,
+function renderEnvironmentCuesSvg(environment: SceneEnvironmentCues) {
+  return (
+    <g aria-hidden="true">
+      {/* Referencia de desplazamiento en el suelo/cuesta para sprints, gateos y trineo */}
+      {environment.groundTicks.length > 0 && (
+        <g data-environment="locomotion-track">
+          {environment.groundTicks.map((tick, idx) => (
+            <line
+              key={`tick-${idx}`}
+              x1={tick.x1}
+              y1={tick.y1}
+              x2={tick.x2}
+              y2={tick.y2}
+              stroke="#a1a1aa"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+          ))}
+        </g>
+      )}
+
+      {/* Trayectoria parabólica limpia y marcas de salida/aterrizaje para saltos horizontales */}
+      {environment.jumpArcPath && (
+        <g data-environment="jump-trajectory">
+          <path
+            d={environment.jumpArcPath}
+            fill="none"
+            stroke="#f59e0b"
+            strokeWidth="1.5"
+            strokeDasharray="4 4"
+            opacity="0.42"
+          />
+          {environment.launchMarkX !== undefined && (
+            <line
+              x1={environment.launchMarkX - 10}
+              y1="136"
+              x2={environment.launchMarkX + 10}
+              y2="136"
+              stroke="#fbbf24"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+          )}
+          {environment.landingMarkX !== undefined && (
+            <line
+              x1={environment.landingMarkX - 10}
+              y1="136"
+              x2={environment.landingMarkX + 10}
+              y2="136"
+              stroke="#34d399"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+          )}
+        </g>
+      )}
+
+      {/* Guías limpias estilo Freeletics de profundidad (90°), alineación neutra o altura objetivo */}
+      {environment.romGuides.length > 0 && (
+        <g data-environment="rom-guides">
+          {environment.romGuides.map((guide, idx) => {
+            const stroke =
+              guide.kind === 'depth_line'
+                ? '#34d399'
+                : guide.kind === 'target_line'
+                  ? '#fbbf24'
+                  : '#71717a'
+            return (
+              <g key={`rom-guide-${idx}`}>
+                <line
+                  x1={guide.x1}
+                  y1={guide.y1}
+                  x2={guide.x2}
+                  y2={guide.y2}
+                  stroke={stroke}
+                  strokeWidth="1.2"
+                  strokeDasharray="3 4"
+                  opacity={guide.kind === 'alignment_line' ? 0.35 : 0.55}
+                />
+                {guide.label && (
+                  <text
+                    x={Math.min(206, guide.x2 - 2)}
+                    y={Math.max(12, guide.y1 - 3)}
+                    textAnchor="end"
+                    fontSize="6.5"
+                    fontWeight="700"
+                    fill={stroke}
+                    opacity="0.82"
+                  >
+                    {guide.label}
+                  </text>
+                )}
+              </g>
+            )
+          })}
+        </g>
+      )}
+
+      {/* Marcas múltiples de apoyo en suelo para saltos direccionales (pogos) */}
+      {environment.targetPadXs && environment.targetPadXs.length > 0 && (
+        <g data-environment="directional-pads">
+          {environment.targetPadXs.map((padX, idx) => (
+            <line
+              key={`pad-${idx}`}
+              x1={padX - 8}
+              y1="136"
+              x2={padX + 8}
+              y2="136"
+              stroke={idx === 1 ? '#fbbf24' : '#34d399'}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          ))}
+        </g>
+      )}
+
+      {/* Marca de apoyo elástico para saltos verticales */}
+      {environment.isJumpScene &&
+        !environment.jumpArcPath &&
+        !environment.targetPadXs &&
+        environment.launchMarkX !== undefined && (
+          <line
+            data-environment="vertical-jump-pad"
+            x1={environment.launchMarkX - 18}
+            y1="136"
+            x2={environment.launchMarkX + 18}
+            y2="136"
+            stroke="#f59e0b"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+        )}
+    </g>
+  )
+}
+
+function renderVolumetricFigureSvg(
+  sampled: InterpolatedSceneFrame,
+  uid: string,
   compact: boolean,
 ) {
-  const arrowColors = {
-    amber: '#fbbf24',
-    emerald: '#34d399',
-    sky: '#38bdf8',
-  } as const
+  const { shadow, volumetric, leadSide } = sampled
+  const leftLeads = leadSide === 'left'
+  const rightLeads = leadSide === 'right'
+  const isFrontal = volumetric.orientation === 'front'
 
-  const limbStroke = compact ? 3.2 : 3.8
-  const backLimbStroke = compact ? 2.5 : 3
+  const farFillUrl = `url(#far-limb-${uid})`
+  const farStroke = leftLeads ? '#fbbf24' : '#1e40af'
+  const farStrokeWidth = leftLeads ? (compact ? 1.45 : 1.35) : 0.9
+
+  const nearFillUrl = `url(#near-limb-${uid})`
+  const nearStroke = rightLeads ? '#fbbf24' : '#a1a1aa'
+  const nearStrokeWidth = rightLeads ? (compact ? 1.45 : 1.3) : 0.85
 
   return (
     <g>
-      {/* Flechas vectoriales de movimiento */}
-      {frame.arrows.map((arrow, idx) => {
-        const accent = arrow.accent ?? 'amber'
-        return (
-          <line
-            key={`arrow-${idx}`}
-            x1={arrow.from.x}
-            y1={arrow.from.y}
-            x2={arrow.to.x}
-            y2={arrow.to.y}
-            stroke={arrowColors[accent]}
-            strokeWidth={compact ? 2 : 2.5}
-            strokeDasharray="4 3"
-            strokeLinecap="round"
-            markerEnd={`url(#${markerIdPrefix}-${accent})`}
+      {/* Sombra de contacto adaptativa (se contrae al despegar en los saltos) */}
+      <ellipse
+        aria-hidden="true"
+        cx={shadow.cx}
+        cy={shadow.cy}
+        rx={shadow.rx}
+        ry={shadow.ry}
+        fill="#000000"
+        opacity={shadow.opacity}
+      />
+
+      {/* Capa trasera: Lado Izquierdo (Izq) en azul acero sólido 100 % opaco */}
+      <g data-side="left" data-depth="far">
+        <path
+          d={volumetric.farLeft.thigh}
+          fill={farFillUrl}
+          stroke={farStroke}
+          strokeWidth={farStrokeWidth}
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={volumetric.farLeft.kneeCenter.x}
+          cy={volumetric.farLeft.kneeCenter.y}
+          r={volumetric.farLeft.kneeRadius * 0.84}
+          fill="#3b82f6"
+        />
+        <path
+          d={volumetric.farLeft.shin}
+          fill={farFillUrl}
+          stroke={farStroke}
+          strokeWidth={farStrokeWidth}
+          strokeLinejoin="round"
+        />
+        <path
+          d={volumetric.farLeft.foot}
+          fill="#1e3a8a"
+          stroke={leftLeads ? '#fbbf24' : '#60a5fa'}
+          strokeWidth="0.95"
+          strokeLinejoin="round"
+        />
+        {isFrontal && (
+          <circle
+            cx={volumetric.leftShoulderSocket.x}
+            cy={volumetric.leftShoulderSocket.y}
+            r={volumetric.farLeft.shoulderRadius * 0.88}
+            fill={farFillUrl}
+            stroke={farStroke}
+            strokeWidth="0.85"
           />
-        )
-      })}
+        )}
+        <path
+          d={volumetric.farLeft.upperArm}
+          fill={farFillUrl}
+          stroke={farStroke}
+          strokeWidth={farStrokeWidth}
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={volumetric.farLeft.elbowCenter.x}
+          cy={volumetric.farLeft.elbowCenter.y}
+          r={volumetric.farLeft.elbowRadius * 0.84}
+          fill="#3b82f6"
+        />
+        <path
+          d={volumetric.farLeft.forearm}
+          fill={farFillUrl}
+          stroke={farStroke}
+          strokeWidth={farStrokeWidth}
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={volumetric.farLeft.handCenter.x}
+          cy={volumetric.farLeft.handCenter.y}
+          r={volumetric.farLeft.handRadius}
+          fill="#60a5fa"
+          stroke="#1e40af"
+          strokeWidth="0.8"
+        />
 
-      {/* Extremidades secundarias (plano trasero) */}
-      <polyline
-        points={`${frame.shoulder.x},${frame.shoulder.y} ${frame.elbowB.x},${frame.elbowB.y} ${frame.handB.x},${frame.handB.y}`}
-        fill="none"
-        stroke="#737373"
-        strokeWidth={backLimbStroke}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <polyline
-        points={`${frame.hip.x},${frame.hip.y} ${frame.kneeB.x},${frame.kneeB.y} ${frame.footB.x},${frame.footB.y}`}
-        fill="none"
-        stroke="#737373"
-        strokeWidth={backLimbStroke}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+        {/* Anillo cinético ámbar cuando el Lado Izquierdo lidera un ejercicio alterno */}
+        {leftLeads && (
+          <g data-lead-cuff="left" aria-hidden="true">
+            <circle
+              cx={volumetric.farLeft.handCenter.x}
+              cy={volumetric.farLeft.handCenter.y}
+              r={volumetric.farLeft.handRadius + 2.2}
+              fill="none"
+              stroke="#fbbf24"
+              strokeWidth="1.45"
+            />
+            <circle
+              cx={volumetric.farLeft.footCenter.x}
+              cy={volumetric.farLeft.footCenter.y}
+              r={volumetric.farLeft.ankleRadius + 2.0}
+              fill="none"
+              stroke="#fbbf24"
+              strokeWidth="1.45"
+            />
+          </g>
+        )}
+      </g>
 
-      {/* Columna / cadena axial */}
-      <path
-        d={`M ${frame.shoulder.x} ${frame.shoulder.y} Q ${frame.spineMid.x} ${frame.spineMid.y} ${frame.hip.x} ${frame.hip.y}`}
-        fill="none"
-        stroke="#fbbf24"
-        strokeWidth={compact ? 4.2 : 5}
-        strokeLinecap="round"
-      />
+      {/* Capa central: Torso anatómico sólido grafito, pelvis deportiva y cabeza direccional */}
+      <g data-anatomy="torso-head">
+        <path
+          d={volumetric.neckPath}
+          fill="#52525b"
+          stroke="#a1a1aa"
+          strokeWidth="0.75"
+        />
+        <path
+          d={volumetric.torsoPath}
+          fill={`url(#torso-body-${uid})`}
+          stroke="#a1a1aa"
+          strokeWidth={compact ? 1.2 : 1.1}
+          strokeLinejoin="round"
+        />
+        <path
+          d={volumetric.pelvisPath}
+          fill="#27272a"
+          stroke="#71717a"
+          strokeWidth="0.95"
+          strokeLinejoin="round"
+        />
+        {/* Perfilado frontal limpio del pecho / clavícula para lectura inmediata de orientación */}
+        <path
+          data-anatomy="chest-front-edge"
+          d={volumetric.chestFrontEdgePath}
+          fill="none"
+          stroke="#e4e4e7"
+          strokeWidth={compact ? 1.5 : 1.4}
+          strokeLinecap="round"
+        />
 
-      {/* Extremidades principales (plano delantero) */}
-      <polyline
-        points={`${frame.shoulder.x},${frame.shoulder.y} ${frame.elbowA.x},${frame.elbowA.y} ${frame.handA.x},${frame.handA.y}`}
-        fill="none"
-        stroke="#f5f5f5"
-        strokeWidth={limbStroke}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <polyline
-        points={`${frame.hip.x},${frame.hip.y} ${frame.kneeA.x},${frame.kneeA.y} ${frame.footA.x},${frame.footA.y}`}
-        fill="none"
-        stroke="#f5f5f5"
-        strokeWidth={limbStroke}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+        {/* Cabeza anatómica direccional: perfil con nariz/barbilla en vistas laterales o visor centrado de frente */}
+        <g data-head-orientation={volumetric.orientation}>
+          <circle
+            cx={volumetric.headCenter.x}
+            cy={volumetric.headCenter.y}
+            r={volumetric.headRadius}
+            fill={`url(#head-dome-${uid})`}
+            stroke="#e4e4e7"
+            strokeWidth={compact ? 1.75 : 1.85}
+          />
+          {!isFrontal && (
+            <path
+              data-head-profile="true"
+              d={volumetric.headProfilePath}
+              fill={`url(#head-dome-${uid})`}
+              stroke="#e4e4e7"
+              strokeWidth={compact ? 1.4 : 1.45}
+              strokeLinejoin="round"
+            />
+          )}
+          <path
+            data-head-visor="true"
+            d={volumetric.headFaceCuePath}
+            fill="none"
+            stroke="#fbbf24"
+            strokeWidth={compact ? 2.15 : 2.0}
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
 
-      {/* Cabeza y nodos articulares clave */}
-      <circle
-        cx={frame.head.x}
-        cy={frame.head.y}
-        r={compact ? 7 : 8}
-        fill="#171717"
-        stroke="#f5f5f5"
-        strokeWidth={compact ? 2.5 : 3}
-      />
-      <circle cx={frame.shoulder.x} cy={frame.shoulder.y} r="3" fill="#fbbf24" />
-      <circle cx={frame.hip.x} cy={frame.hip.y} r="3.2" fill="#34d399" />
-      <circle cx={frame.kneeA.x} cy={frame.kneeA.y} r="2.4" fill="#d4d4d4" />
+      {/* Capa delantera: Lado Derecho (Der) en marfil claro sólido 100 % opaco */}
+      <g data-side="right" data-depth="near">
+        <path
+          d={volumetric.nearRight.thigh}
+          fill={nearFillUrl}
+          stroke={nearStroke}
+          strokeWidth={nearStrokeWidth}
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={volumetric.nearRight.kneeCenter.x}
+          cy={volumetric.nearRight.kneeCenter.y}
+          r={volumetric.nearRight.kneeRadius * 0.82}
+          fill="#f4f4f5"
+          stroke={nearStroke}
+          strokeWidth="0.65"
+        />
+        <path
+          d={volumetric.nearRight.shin}
+          fill={nearFillUrl}
+          stroke={nearStroke}
+          strokeWidth={nearStrokeWidth}
+          strokeLinejoin="round"
+        />
+        <path
+          d={volumetric.nearRight.foot}
+          fill="#3f3f46"
+          stroke={rightLeads ? '#fbbf24' : '#e4e4e7'}
+          strokeWidth="1.05"
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={volumetric.rightShoulderSocket.x}
+          cy={volumetric.rightShoulderSocket.y}
+          r={volumetric.nearRight.shoulderRadius * 0.88}
+          fill={nearFillUrl}
+          stroke={nearStroke}
+          strokeWidth="0.85"
+        />
+        <path
+          d={volumetric.nearRight.upperArm}
+          fill={nearFillUrl}
+          stroke={nearStroke}
+          strokeWidth={nearStrokeWidth}
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={volumetric.nearRight.elbowCenter.x}
+          cy={volumetric.nearRight.elbowCenter.y}
+          r={volumetric.nearRight.elbowRadius * 0.82}
+          fill="#f4f4f5"
+          stroke={nearStroke}
+          strokeWidth="0.65"
+        />
+        <path
+          d={volumetric.nearRight.forearm}
+          fill={nearFillUrl}
+          stroke={nearStroke}
+          strokeWidth={nearStrokeWidth}
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={volumetric.nearRight.handCenter.x}
+          cy={volumetric.nearRight.handCenter.y}
+          r={volumetric.nearRight.handRadius}
+          fill="#f4f4f5"
+          stroke={rightLeads ? '#fbbf24' : '#a1a1aa'}
+          strokeWidth="0.85"
+        />
+
+        {/* Anillo cinético ámbar cuando el Lado Derecho lidera un ejercicio alterno o unilateral */}
+        {rightLeads && (
+          <g data-lead-cuff="right" aria-hidden="true">
+            <circle
+              cx={volumetric.nearRight.handCenter.x}
+              cy={volumetric.nearRight.handCenter.y}
+              r={volumetric.nearRight.handRadius + 2.2}
+              fill="none"
+              stroke="#fbbf24"
+              strokeWidth="1.45"
+            />
+            <circle
+              cx={volumetric.nearRight.footCenter.x}
+              cy={volumetric.nearRight.footCenter.y}
+              r={volumetric.nearRight.ankleRadius + 2.0}
+              fill="none"
+              stroke="#fbbf24"
+              strokeWidth="1.45"
+            />
+          </g>
+        )}
+      </g>
     </g>
   )
 }
 
 function SceneSvgCanvas({
   scene,
-  activePhase,
+  sampled,
+  laterality,
+  animationState,
   compact,
   label,
+  svgClassName,
+  showFrameStroke = true,
 }: {
   scene: ExerciseVisualScene
-  activePhase: 'a' | 'b'
+  sampled: InterpolatedSceneFrame
+  laterality: ExerciseLateralityInfo
+  animationState: ExerciseAnimationState
   compact: boolean
   label: string
+  svgClassName: string
+  showFrameStroke?: boolean
 }) {
   const uid = useId().replace(/:/g, '')
-  const frame = activePhase === 'a' ? scene.frame_a : scene.frame_b
+  const leftLeads = sampled.leadSide === 'left'
+  const rightLeads = sampled.leadSide === 'right'
 
   return (
     <svg
-      viewBox="0 0 220 146"
+      viewBox={`0 0 ${SVG_VIEWBOX_WIDTH} ${SVG_VIEWBOX_HEIGHT}`}
       role="img"
       aria-label={label}
-      className={compact ? 'h-20 w-32 shrink-0' : 'h-44 w-full max-w-md'}
+      data-scene-id={scene.id}
+      data-apparatus={scene.apparatus}
+      data-orientation={sampled.volumetric.orientation}
+      data-air-clearance={String(Math.round(sampled.environment.airClearancePx))}
+      data-animation-state={animationState}
+      data-laterality={laterality.mode}
+      data-lead-side={sampled.leadSide}
+      data-cycle-stage={String(sampled.activeStageIndex + 1)}
+      data-cycle-stages={String(CYCLE_STAGE_COUNT)}
+      data-cycle-progress={sampled.cyclePhase.toFixed(3)}
+      className={svgClassName}
     >
       <defs>
-        {(['amber', 'emerald', 'sky'] as const).map((colorKey) => {
-          const fill =
-            colorKey === 'amber'
-              ? '#fbbf24'
-              : colorKey === 'emerald'
-                ? '#34d399'
-                : '#38bdf8'
-          return (
-            <marker
-              key={colorKey}
-              id={`arrow-${uid}-${colorKey}`}
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="5"
-              markerHeight="5"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill={fill} />
-            </marker>
-          )
-        })}
+        <radialGradient id={`stage-bg-${uid}`} cx="50%" cy="48%" r="65%">
+          <stop offset="0%" stopColor="#191920" />
+          <stop offset="100%" stopColor="#09090c" />
+        </radialGradient>
+
+        <linearGradient id={`torso-body-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#63666f" />
+          <stop offset="55%" stopColor="#4b4e57" />
+          <stop offset="100%" stopColor="#35373e" />
+        </linearGradient>
+
+        <radialGradient id={`head-dome-${uid}`} cx="38%" cy="32%" r="68%">
+          <stop offset="0%" stopColor="#52525b" />
+          <stop offset="100%" stopColor="#27272a" />
+        </radialGradient>
+
+        <linearGradient id={`near-limb-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={rightLeads ? '#ffffff' : '#f4f4f5'} />
+          <stop offset="100%" stopColor={rightLeads ? '#e4e4e7' : '#d4d4d8'} />
+        </linearGradient>
+
+        <linearGradient id={`far-limb-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={leftLeads ? '#60a5fa' : '#3b82f6'} />
+          <stop offset="100%" stopColor={leftLeads ? '#2563eb' : '#1d4ed8'} />
+        </linearGradient>
       </defs>
 
       <rect
         x="2"
         y="2"
-        width="216"
-        height="142"
+        width={SVG_VIEWBOX_WIDTH - 4}
+        height={SVG_VIEWBOX_HEIGHT - 4}
         rx="14"
-        fill="#0a0a0a"
-        stroke="#262626"
-        strokeWidth="1.5"
+        fill={`url(#stage-bg-${uid})`}
+        stroke={showFrameStroke ? '#27272a' : 'none'}
+        strokeWidth={showFrameStroke ? '1.25' : '0'}
       />
-      {renderApparatusSvg(scene.apparatus, frame, activePhase)}
-      {renderFigureSvg(frame, `arrow-${uid}`, compact)}
+      {renderDynamicApparatusSvg(sampled.apparatus, sampled.pose)}
+      {renderEnvironmentCuesSvg(sampled.environment)}
+      {renderVolumetricFigureSvg(sampled, uid, compact)}
     </svg>
   )
 }
 
+type PlaybackMode = 'loop' | CycleStageIndex
+
 export function ExerciseVisualGuide({
   exercise,
   variant = 'full',
+  autoPlay = true,
+  className,
 }: ExerciseVisualGuideProps) {
   const resolved = resolveExerciseVisualSpec(exercise)
   const { scene } = resolved
+  const laterality = resolveExerciseLaterality(exercise)
+  const technique = resolveExerciseTechniqueBrief(exercise, scene)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const isPageVisible = useDocumentVisible()
+  const [isInView, setIsInView] = useState<boolean>(true)
+  const isCompactCanvas = variant === 'preview' || variant === 'compact'
 
-  const [phaseState, setPhaseState] = useState<{
+  const [playbackState, setPlaybackState] = useState<{
     exerciseId: string
-    phase: 'a' | 'b'
-    playing: boolean
+    mode: PlaybackMode
   }>({
     exerciseId: exercise.id,
-    phase: 'a',
-    playing: false,
+    mode: autoPlay ? 'loop' : 0,
   })
 
-  const activePhase: 'a' | 'b' =
-    phaseState.exerciseId === exercise.id ? phaseState.phase : 'a'
-  const isPlaying =
-    phaseState.exerciseId === exercise.id ? phaseState.playing : false
+  const [cycleState, setCycleState] = useState<{
+    exerciseId: string
+    phase: number
+  }>({
+    exerciseId: exercise.id,
+    phase: 0,
+  })
 
+  const activeMode: PlaybackMode =
+    playbackState.exerciseId === exercise.id
+      ? playbackState.mode
+      : autoPlay
+        ? 'loop'
+        : 0
+
+  const cyclePhase = cycleState.exerciseId === exercise.id ? cycleState.phase : 0
+  const isLoopDesired = activeMode === 'loop' && autoPlay
+  const shouldAnimate =
+    !prefersReducedMotion && isLoopDesired && isInView && isPageVisible
+
+  // Pausa automática fuera del viewport en listas largas para cuidar batería móvil
   useEffect(() => {
-    if (!isPlaying || variant === 'compact') {
+    if (variant === 'live' || variant === 'full') {
       return
     }
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReducedMotion) {
+    const el = containerRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
       return
     }
-    const id = window.setInterval(() => {
-      setPhaseState((prev) => ({
-        exerciseId: exercise.id,
-        phase: prev.exerciseId === exercise.id && prev.phase === 'a' ? 'b' : 'a',
-        playing: true,
-      }))
-    }, 1400)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (entry) {
+          setIsInView(entry.isIntersecting)
+        }
+      },
+      { rootMargin: '80px 0px' },
+    )
+    observer.observe(el)
     return () => {
-      window.clearInterval(id)
+      observer.disconnect()
     }
-  }, [isPlaying, variant, exercise.id])
+  }, [variant, exercise.id])
+
+  // Bucle continuo a tasa nativa de vsync (requestAnimationFrame) sin saltos de cadencia
+  useEffect(() => {
+    if (!shouldAnimate) {
+      return
+    }
+    const cycleDurationMs = getSceneCycleDurationMs(scene.id)
+
+    let rafId = 0
+    let lastTickMs: number | null = null
+
+    const tick = (nowMs: number) => {
+      if (lastTickMs !== null) {
+        const deltaMs = Math.max(0, Math.min(100, nowMs - lastTickMs))
+        if (deltaMs > 0) {
+          const phaseDelta = deltaMs / cycleDurationMs
+          setCycleState((prev) => ({
+            exerciseId: exercise.id,
+            phase: normalizeCyclePhase(
+              (prev.exerciseId === exercise.id ? prev.phase : 0) + phaseDelta,
+            ),
+          }))
+        }
+      }
+      lastTickMs = nowMs
+      rafId = window.requestAnimationFrame(tick)
+    }
+
+    rafId = window.requestAnimationFrame(tick)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+    }
+  }, [shouldAnimate, scene.id, exercise.id])
+
+  const explicitStageIndex: CycleStageIndex | undefined =
+    activeMode !== 'loop'
+      ? activeMode
+      : prefersReducedMotion
+        ? 0
+        : undefined
+
+  const sampled = sampleExerciseAnimationFrame(
+    scene,
+    cyclePhase,
+    explicitStageIndex,
+    laterality.mode,
+    isCompactCanvas,
+  )
+  const animationState: ExerciseAnimationState = prefersReducedMotion
+    ? 'reduced-motion'
+    : shouldAnimate
+      ? 'playing'
+      : 'paused'
+
+  const stageStepNumber = sampled.activeStageIndex + 1
 
   const handleTogglePlay = () => {
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (prefersReducedMotion) {
-      setPhaseState({
+      const nextStage = ((sampled.activeStageIndex + 1) %
+        CYCLE_STAGE_COUNT) as CycleStageIndex
+      setPlaybackState({
         exerciseId: exercise.id,
-        phase: activePhase === 'a' ? 'b' : 'a',
-        playing: false,
+        mode: nextStage,
       })
       return
     }
-    setPhaseState({
-      exerciseId: exercise.id,
-      phase: activePhase,
-      playing: !isPlaying,
-    })
+    if (activeMode === 'loop') {
+      setPlaybackState({
+        exerciseId: exercise.id,
+        mode: sampled.activeStageIndex,
+      })
+    } else {
+      setPlaybackState({
+        exerciseId: exercise.id,
+        mode: 'loop',
+      })
+    }
   }
 
-  if (variant === 'compact') {
+  // 1) Vista previa con mayor presencia visual en tarjetas de SessionPlanView (antes de empezar)
+  if (variant === 'preview') {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-neutral-800 bg-neutral-950/90 p-2">
+      <div
+        ref={containerRef}
+        className={`flex w-36 shrink-0 flex-col gap-1 sm:w-40 ${className ?? ''}`}
+      >
+        <div className="overflow-hidden rounded-xl">
+          <SceneSvgCanvas
+            scene={scene}
+            sampled={sampled}
+            laterality={laterality}
+            animationState={animationState}
+            compact
+            showFrameStroke={false}
+            svgClassName="block h-24 w-36 sm:h-[104px] sm:w-40"
+            label={`Animación del movimiento de ${exercise.name} (${laterality.shortLabel}) — Paso ${stageStepNumber}/${CYCLE_STAGE_COUNT}: ${sampled.activeStage.label}`}
+          />
+        </div>
+        <CycleStagePills
+          stages={sampled.stages}
+          activeStageIndex={sampled.activeStageIndex}
+          compact
+        />
+        <p className="truncate text-[10px] font-semibold text-neutral-200">
+          {stageStepNumber}/{CYCLE_STAGE_COUNT} · {sampled.activeStage.label}
+        </p>
+        <p className="truncate text-[9.5px] text-neutral-400">
+          {technique.romStandard}
+        </p>
+        <div className="flex items-center justify-between gap-1">
+          <LateralityLegend leadSide={sampled.leadSide} />
+          {laterality.highlightsSideLead && (
+            <span
+              className={`shrink-0 rounded px-1 py-0.2 text-[9px] font-bold ${
+                sampled.leadSide === 'left'
+                  ? 'bg-blue-950/90 text-blue-300'
+                  : 'bg-amber-950/90 text-amber-300'
+              }`}
+            >
+              {sampled.leadSide === 'left' ? 'Izq' : 'Der'}
+            </span>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // 2) Vista limpia en bucle automático durante el entrenamiento en vivo
+  if (variant === 'live') {
+    return (
+      <div
+        ref={containerRef}
+        className={`flex flex-col items-center gap-1.5 ${className ?? ''}`}
+      >
         <SceneSvgCanvas
           scene={scene}
-          activePhase="b"
-          compact
-          label={`Esquema visual offline de ${exercise.name}`}
+          sampled={sampled}
+          laterality={laterality}
+          animationState={animationState}
+          compact={false}
+          showFrameStroke={false}
+          svgClassName="block h-32 w-48 sm:h-36 sm:w-56"
+          label={`Animación en vivo de ${exercise.name} (${laterality.shortLabel}) — Paso ${stageStepNumber}/${CYCLE_STAGE_COUNT}: ${sampled.activeStage.label}`}
         />
-        <div className="min-w-0 space-y-1">
-          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-950/50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-300">
-            <Sparkles className="h-3 w-3" aria-hidden="true" />
-            Guía visual offline
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
+          <LateralityLegend leadSide={sampled.leadSide} />
+          <span className="text-[10px] font-semibold text-neutral-400">
+            · {laterality.shortLabel}
           </span>
-          <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-neutral-300">
-            {scene.title}
+        </div>
+        <CycleStagePills
+          stages={sampled.stages}
+          activeStageIndex={sampled.activeStageIndex}
+        />
+        <div className="max-w-[260px] space-y-0.5 text-center">
+          <p className="text-xs font-bold text-neutral-100">
+            {stageStepNumber}/{CYCLE_STAGE_COUNT} · {sampled.activeStage.label}
+          </p>
+          <p className="line-clamp-2 text-[11px] leading-snug text-neutral-400">
+            {sampled.activeStage.cue}
+          </p>
+          <p className="text-[10px] font-semibold text-emerald-300/90">
+            {technique.romStandard}
           </p>
         </div>
       </div>
     )
   }
 
+  // 3) Vista compacta limpia para tarjetas de la biblioteca
+  if (variant === 'compact') {
+    return (
+      <div
+        ref={containerRef}
+        className={`flex items-center gap-3 rounded-xl bg-neutral-950/75 p-2 ${className ?? ''}`}
+      >
+        <SceneSvgCanvas
+          scene={scene}
+          sampled={sampled}
+          laterality={laterality}
+          animationState={animationState}
+          compact
+          showFrameStroke={false}
+          svgClassName="block h-20 w-32 shrink-0"
+          label={`Animación visual offline de ${exercise.name} (${laterality.shortLabel}) — ${sampled.activeStage.label}`}
+        />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="line-clamp-1 text-xs font-semibold leading-snug text-neutral-200">
+            {scene.title}
+          </p>
+          <CycleStagePills
+            stages={sampled.stages}
+            activeStageIndex={sampled.activeStageIndex}
+            compact
+          />
+          <p className="truncate text-[11px] font-medium text-neutral-300">
+            {stageStepNumber}/{CYCLE_STAGE_COUNT} · {sampled.activeStage.label}
+          </p>
+          <p className="truncate text-[10px] text-neutral-400">
+            {laterality.shortLabel}
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // 4) Vista completa en modal de pasos/detalle
   const primaryLoadedZones = BODY_ZONES.filter(
     (z) => exercise.involved_zones[z] >= 2,
   ).slice(0, 4)
+  const isPlayingLoop = animationState === 'playing'
 
   return (
     <section
       aria-label="Guía visual offline"
-      className="space-y-3 rounded-2xl border-2 border-neutral-800 bg-neutral-900/90 p-4"
+      className={`space-y-3 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4 ${className ?? ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/50 bg-emerald-950/50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              Guía visual 100 % offline
-            </span>
-            {exercise.freeletics_term === null && (
-              <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5 text-[11px] font-semibold text-neutral-300">
-                Movimiento ancestral sin ref. Freeletics
-              </span>
-            )}
-          </div>
-          <h3 className="text-sm font-black text-neutral-50">{scene.title}</h3>
+          <h3 className="text-sm font-bold text-neutral-100">{scene.title}</h3>
+          <p className="text-[11px] font-medium text-sky-300">
+            {laterality.shortLabel}
+          </p>
         </div>
 
         <button
           type="button"
           onClick={handleTogglePlay}
-          aria-pressed={isPlaying}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs font-bold text-amber-300 hover:border-amber-400"
+          aria-pressed={isPlayingLoop}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:border-amber-400"
         >
-          {isPlaying ? (
+          {isPlayingLoop ? (
             <>
               <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-              Pausar secuencia
+              Pausar
             </>
           ) : (
             <>
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              Animar secuencia
+              {prefersReducedMotion ? 'Siguiente paso' : 'Reproducir'}
             </>
           )}
         </button>
       </div>
 
-      <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-stretch">
-        <div className="flex w-full items-center justify-center sm:w-auto">
+      <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-stretch">
+        <div className="flex w-full flex-col items-center justify-center gap-2 sm:w-auto">
           <SceneSvgCanvas
             scene={scene}
-            activePhase={activePhase}
+            sampled={sampled}
+            laterality={laterality}
+            animationState={animationState}
             compact={false}
-            label={`${scene.title} — ${activePhase === 'a' ? scene.phase_a_label : scene.phase_b_label}`}
+            svgClassName="block h-44 w-full max-w-[272px] sm:w-64"
+            label={`${scene.title} (${laterality.shortLabel}) — Paso ${stageStepNumber}/${CYCLE_STAGE_COUNT}: ${sampled.activeStage.label}`}
           />
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <LateralityLegend leadSide={sampled.leadSide} detailed />
+            <CycleStagePills
+              stages={sampled.stages}
+              activeStageIndex={sampled.activeStageIndex}
+            />
+          </div>
         </div>
 
         <div className="flex flex-1 flex-col justify-between gap-3">
           <div
             role="group"
-            aria-label="Fases del esquema visual"
-            className="grid grid-cols-2 gap-2"
+            aria-label="Fases del ciclo del movimiento"
+            className="grid grid-cols-2 gap-1.5"
           >
-            <button
-              type="button"
-              aria-pressed={activePhase === 'a'}
-              onClick={() => {
-                setPhaseState({
-                  exerciseId: exercise.id,
-                  phase: 'a',
-                  playing: false,
-                })
-              }}
-              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors ${
-                activePhase === 'a'
-                  ? 'border-amber-400 bg-amber-400 text-neutral-950'
-                  : 'border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500'
-              }`}
-            >
-              <span className="block text-[10px] uppercase opacity-75">
-                Fase 1
-              </span>
-              {scene.phase_a_label}
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={activePhase === 'b'}
-              onClick={() => {
-                setPhaseState({
-                  exerciseId: exercise.id,
-                  phase: 'b',
-                  playing: false,
-                })
-              }}
-              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors ${
-                activePhase === 'b'
-                  ? 'border-emerald-400 bg-emerald-400 text-neutral-950'
-                  : 'border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-neutral-500'
-              }`}
-            >
-              <span className="block text-[10px] uppercase opacity-75">
-                Fase 2
-              </span>
-              {scene.phase_b_label}
-            </button>
+            {sampled.stages.map((stage) => {
+              const active = stage.index === sampled.activeStageIndex
+              return (
+                <button
+                  key={stage.index}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setPlaybackState({
+                      exerciseId: exercise.id,
+                      mode: stage.index,
+                    })
+                  }}
+                  className={`min-h-11 rounded-xl border px-2.5 py-1.5 text-left text-xs font-bold transition-colors ${
+                    active
+                      ? STAGE_BUTTON_ACTIVE_CLASSES[stage.role]
+                      : 'border-neutral-800 bg-neutral-950/70 text-neutral-300 hover:border-neutral-600'
+                  }`}
+                >
+                  <span className="block text-[10px] font-semibold uppercase opacity-75">
+                    Paso {stage.index + 1}/{CYCLE_STAGE_COUNT}
+                  </span>
+                  <span className="line-clamp-1">{stage.label}</span>
+                </button>
+              )
+            })}
           </div>
 
-          <div className="space-y-1.5 rounded-xl border border-neutral-800 bg-neutral-950 p-3 text-xs">
+          <div className="space-y-1.5 text-xs">
             <p className="font-semibold text-neutral-100">
-              {activePhase === 'a' ? scene.cue_phase_a : scene.cue_phase_b}
+              {sampled.activeStage.cue}
             </p>
+            <div
+              data-technique-brief="true"
+              className="space-y-0.5 rounded-xl bg-neutral-950/65 px-2.5 py-2 text-[11px] leading-snug"
+            >
+              <p className="text-neutral-200">
+                <span className="font-bold text-amber-300">Qué:</span>{' '}
+                {technique.what}
+              </p>
+              <p className="text-neutral-200">
+                <span className="font-bold text-emerald-300">Cómo:</span>{' '}
+                {technique.how}
+              </p>
+              <p className="text-neutral-300">
+                <span className="font-bold text-sky-300">Por qué:</span>{' '}
+                {technique.why}
+              </p>
+            </div>
+            <p className="text-neutral-300">{laterality.repRule}</p>
             <p className="text-neutral-400">{scene.breath_cue}</p>
           </div>
 
           {primaryLoadedZones.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="font-bold text-neutral-400">
-                Cadena protagonista:
-              </span>
+              <span className="font-semibold text-neutral-400">Cadena:</span>
               {primaryLoadedZones.map((zone) => (
                 <span
                   key={zone}
-                  className="rounded-md border border-amber-500/40 bg-amber-950/30 px-2 py-0.5 font-semibold text-amber-200"
+                  className="rounded-md bg-neutral-800/80 px-2 py-0.5 font-medium text-amber-200"
                 >
                   {BODY_ZONE_LABELS[zone]}
                 </span>

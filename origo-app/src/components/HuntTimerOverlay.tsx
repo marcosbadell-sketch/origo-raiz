@@ -92,6 +92,7 @@ import {
   type LiveSessionPreferences,
   type OutdoorFeedbackController,
 } from '../utils/outdoorFeedback'
+import { ExerciseVisualGuide } from './ExerciseVisualGuide'
 import {
   HuntClosingView,
   type HuntAutoSaveStatus,
@@ -1804,49 +1805,61 @@ export function HuntTimerOverlay({
               </div>
             )}
 
-            {/* Contador principal y destello de cuenta atrás / señal */}
-            <div className="space-y-3 rounded-3xl border-2 border-neutral-800 bg-neutral-900/90 px-4 py-5 text-center">
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex min-h-12 items-center justify-center"
-              >
-                {visualBanner && (
-                  <span
-                    className={`inline-block rounded-2xl border-2 px-5 py-1.5 text-2xl font-black tracking-wider shadow-lg sm:text-3xl ${bannerClasses}`}
+            {/* Contador principal, animación SVG en vivo y destello de cuenta atrás / señal */}
+            <div className="space-y-3 rounded-3xl border border-neutral-800 bg-neutral-900/90 px-4 py-4 sm:px-6 sm:py-5">
+              <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div className="flex w-full flex-1 flex-col items-center space-y-2.5 text-center">
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex min-h-10 items-center justify-center"
                   >
-                    {visualBanner.text}
-                  </span>
+                    {visualBanner && (
+                      <span
+                        className={`inline-block rounded-2xl border-2 px-5 py-1 text-2xl font-black tracking-wider shadow-lg sm:text-3xl ${bannerClasses}`}
+                      >
+                        {visualBanner.text}
+                      </span>
+                    )}
+                  </div>
+
+                  <p
+                    aria-label={`Tiempo restante ${formatClockMmSs(clockSnapshot.display_remaining_sec)}`}
+                    className="font-mono text-6xl font-black tracking-tight tabular-nums text-neutral-50 sm:text-7xl"
+                  >
+                    {formatClockMmSs(clockSnapshot.display_remaining_sec)}
+                  </p>
+
+                  <div className="mx-auto h-2.5 w-full max-w-sm overflow-hidden rounded-full bg-neutral-800">
+                    <div
+                      className={`h-full transition-all duration-150 ${
+                        state.status === 'ceiling_reached'
+                          ? 'bg-orange-400'
+                          : state.status === 'preparing'
+                            ? 'bg-sky-400'
+                            : 'bg-amber-400'
+                      }`}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, Math.round(clockSnapshot.progress_ratio * 100)))}%`,
+                      }}
+                    />
+                  </div>
+
+                  <p className="text-xs font-semibold text-neutral-400">
+                    {state.status === 'ceiling_reached'
+                      ? `Techo alcanzado (${formatDurationMinSec(currentBlock.planned_duration_sec)}) · tiempo real congelado sin tiempo extra`
+                      : `Objetivo del tramo: ${formatDurationMinSec(clockSnapshot.target_sec)}`}
+                  </p>
+                </div>
+
+                {currentExercise && (
+                  <ExerciseVisualGuide
+                    exercise={currentExercise}
+                    variant="live"
+                    className="shrink-0"
+                  />
                 )}
               </div>
-
-              <p
-                aria-label={`Tiempo restante ${formatClockMmSs(clockSnapshot.display_remaining_sec)}`}
-                className="font-mono text-7xl font-black tracking-tight tabular-nums text-neutral-50 sm:text-8xl"
-              >
-                {formatClockMmSs(clockSnapshot.display_remaining_sec)}
-              </p>
-
-              <div className="mx-auto h-3 w-full max-w-md overflow-hidden rounded-full bg-neutral-800">
-                <div
-                  className={`h-full transition-all duration-150 ${
-                    state.status === 'ceiling_reached'
-                      ? 'bg-orange-400'
-                      : state.status === 'preparing'
-                        ? 'bg-sky-400'
-                        : 'bg-amber-400'
-                  }`}
-                  style={{
-                    width: `${Math.min(100, Math.max(0, Math.round(clockSnapshot.progress_ratio * 100)))}%`,
-                  }}
-                />
-              </div>
-
-              <p className="text-xs font-semibold text-neutral-400">
-                {state.status === 'ceiling_reached'
-                  ? `Techo alcanzado (${formatDurationMinSec(currentBlock.planned_duration_sec)}) · tiempo real congelado sin tiempo extra`
-                  : `Objetivo del tramo: ${formatDurationMinSec(clockSnapshot.target_sec)}`}
-              </p>
 
               {isCurrentBlockGpsEligible && (
                 <div

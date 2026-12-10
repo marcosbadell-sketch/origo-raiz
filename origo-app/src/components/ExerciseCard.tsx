@@ -1,5 +1,4 @@
 import { AlertTriangle, ChevronRight, Clock, Dumbbell, ExternalLink } from 'lucide-react'
-import { resolveExerciseVisualSpec } from '../data/exerciseMedia'
 import type { Exercise } from '../types/domain'
 import { ExerciseVisualGuide } from './ExerciseVisualGuide'
 import {
@@ -23,7 +22,6 @@ export function ExerciseCard({
   onSelect,
 }: ExerciseCardProps) {
   const stopping = STOPPING_CRITERION_LABELS[exercise.stopping_criterion]
-  const visualSpec = resolveExerciseVisualSpec(exercise)
 
   return (
     <button
@@ -66,9 +64,7 @@ export function ExerciseCard({
           </p>
         )}
 
-        {visualSpec.featured_offline_guide && (
-          <ExerciseVisualGuide exercise={exercise} variant="compact" />
-        )}
+        <ExerciseVisualGuide exercise={exercise} variant="compact" />
       </div>
 
       <div className="mt-4 space-y-2.5 border-t border-neutral-800 pt-3">

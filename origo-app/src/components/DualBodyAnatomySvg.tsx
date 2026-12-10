@@ -155,8 +155,8 @@ function SingleAnatomyFigure({
           const boxMidY = box.y + box.height / 2
           const lineStartX = box.side === 'left' ? box.x + box.width : box.x
 
-          const shapeStroke = isSelected ? '#ffffff' : visual.fill
-          const shapeStrokeWidth = isSelected ? 2.4 : 1.15
+          const shapeStroke = isSelected ? '#fbbf24' : visual.fill
+          const shapeStrokeWidth = isSelected ? 2.1 : 1.15
           const shapeOpacity = isSelected
             ? Math.max(0.62, visual.fillOpacity)
             : visual.fillOpacity
@@ -202,7 +202,8 @@ function SingleAnatomyFigure({
                   onSelectRegion(region)
                 }
               }}
-              className="cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+              className="group cursor-pointer outline-none focus:outline-none focus-visible:outline-none"
+              style={{ outline: 'none' }}
             >
               {/* Formas musculares / articulares sobre el cuerpo */}
               {region.shapes.map((shape, idx) =>
@@ -222,10 +223,10 @@ function SingleAnatomyFigure({
                   data-detail-layer={region.id}
                   fill="none"
                   stroke={
-                    isSelected
-                      ? '#ffffff'
-                      : visual.isHighlighted
-                        ? '#09090b'
+                    visual.isHighlighted
+                      ? '#09090b'
+                      : isSelected
+                        ? '#fbbf24'
                         : planeAccentColor
                   }
                   strokeWidth={isSelected ? 1.25 : 1.05}
@@ -295,6 +296,7 @@ function SingleAnatomyFigure({
 
               {/* Etiqueta táctil interactiva junto a la figura */}
               <rect
+                data-region-pill={region.id}
                 x={box.x}
                 y={box.y}
                 width={box.width}
@@ -303,6 +305,7 @@ function SingleAnatomyFigure({
                 fill={pillFill}
                 stroke={pillStroke}
                 strokeWidth={isSelected ? '2' : '1.1'}
+                className="group-focus-visible:stroke-amber-300"
               />
 
               {/* Marcador lateral de cara (anterior = cian, posterior = violeta) en articulaciones con vista doble */}

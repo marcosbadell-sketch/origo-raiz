@@ -113,6 +113,25 @@ describe('ORIGO (RAÍZ) — Interacción anatómica Frente + Espaldas (selecció
     expect(gradePanel?.textContent).toContain('Pecho (pectoral)')
     expect(gradePanel?.textContent).toContain('Semáforo: Hombros')
 
+    // Sin recuadro blanco de foco envolvente en el grupo SVG seleccionado: conserva solo el resaltado limpio propio
+    const chestClass = chestEl?.getAttribute('class') ?? ''
+    expect(chestClass).toContain('outline-none')
+    expect(chestClass).toContain('focus:outline-none')
+    expect(chestClass).toContain('focus-visible:outline-none')
+    expect(chestClass).not.toContain('focus-visible:outline-2')
+    expect(chestEl?.style.outlineStyle).toBe('none')
+    const chestPill = chestEl?.querySelector<SVGRectElement>(
+      'rect[data-region-pill="front-chest"]',
+    )
+    expect(chestPill?.getAttribute('stroke')).toBe('#fbbf24')
+    const chestShapes = Array.from(
+      chestEl?.querySelectorAll('path, ellipse') ?? [],
+    )
+    expect(chestShapes.length).toBeGreaterThan(0)
+    for (const shape of chestShapes) {
+      expect(shape.getAttribute('stroke')).not.toBe('#ffffff')
+    }
+
     // Al pulsar Dorsal: SOLO back-lats queda resaltada
     const latsEl = container.querySelector<SVGGElement>(
       'g[data-region-id="back-lats"]',
