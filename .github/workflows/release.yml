@@ -1,0 +1,184 @@
+name: Release — Versión Oficial ORIGO (RAÍZ)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag oficial existente (ej. v1.0.0) a verificar y publicar'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Validar y Publicar Release Oficial
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
+    steps:
+      - name: Checkout del tag oficial
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: origo-app/package-lock.json
+
+      - name: Validar coherencia de versión y extraer notas de CHANGELOG.md
+        id: version
+        run: |
+          mkdir -p release-artifacts
+          node - <<'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const tag = (process.env.RELEASE_TAG || '').trim();
+          const semverMatch = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(tag);
+          if (!semverMatch) {
+            console.error(`Tag inválido para release oficial: "${tag}". Formato esperado: vMAJOR.MINOR.PATCH`);
+            process.exit(1);
+          }
+
+          const expectedVersion = semverMatch[1];
+          const isPrerelease = expectedVersion.includes('-');
+
+          const pkg = JSON.parse(fs.readFileSync(path.join('origo-app', 'package.json'), 'utf8'));
+          const lock = JSON.parse(fs.readFileSync(path.join('origo-app', 'package-lock.json'), 'utf8'));
+          const rootLockVersion = lock.packages && lock.packages[''] ? lock.packages[''].version : undefined;
+
+          if (pkg.version !== expectedVersion || lock.version !== expectedVersion || rootLockVersion !== expectedVersion) {
+            console.error('Desajuste de versión detectado:');
+            console.error(`  Tag Git:                  ${expectedVersion}`);
+            console.error(`  origo-app/package.json:   ${pkg.version}`);
+            console.error(`  package-lock.json (root): ${lock.version}`);
+            console.error(`  package-lock.json [""]:   ${rootLockVersion}`);
+            process.exit(1);
+          }
+
+          const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
+          const escaped = expectedVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const headingRegex = new RegExp(`^## \\[${escaped}\\][^\\n]*\\r?\\n`, 'm');
+          const match = headingRegex.exec(changelog);
+          if (!match) {
+            console.error(`No se encontró la sección "## [${expectedVersion}]" en CHANGELOG.md.`);
+            process.exit(1);
+          }
+
+          const startIdx = match.index + match[0].length;
+          const rest = changelog.slice(startIdx);
+          const nextHeading = rest.search(/^## \[|^\[[^\]]+\]:\s*https?:\/\//m);
+          const sectionBody = (nextHeading === -1 ? rest : rest.slice(0, nextHeading)).trim();
+          if (!sectionBody) {
+            console.error(`La sección "## [${expectedVersion}]" en CHANGELOG.md está vacía.`);
+            process.exit(1);
+          }
+
+          const repoUrl = `https://github.com/${process.env.GITHUB_REPOSITORY}`;
+          const repoName = (process.env.GITHUB_REPOSITORY || 'origo-raiz').split('/')[1];
+          const owner = (process.env.GITHUB_REPOSITORY || '').split('/')[0];
+          const pagesUrl = `https://${owner}.github.io/${repoName}/`;
+
+          const notes = [
+            sectionBody,
+            '',
+            '---',
+            '',
+            '### Artefactos y Verificación Automática',
+            `- **App PWA en vivo (Android / iPhone / Navegador):** ${pagesUrl}`,
+            `- **Paquete PWA GitHub Pages (\`/${repoName}/\`):** \`origo-raiz-${tag}-pwa-pages.zip\``,
+            `- **Paquete PWA Portable / Capacitor (\`./\`):** \`origo-raiz-${tag}-pwa-portable.zip\``,
+            '- **Integridad verificable:** `SHA256SUMS.txt`',
+            `- **Guía de control de versiones y rollbacks:** [docs/versioning.md](${repoUrl}/blob/${tag}/docs/versioning.md)`,
+            '',
+          ].join('\n');
+
+          fs.writeFileSync(path.join('release-artifacts', 'release-notes.md'), notes, 'utf8');
+
+          const githubOutput = process.env.GITHUB_OUTPUT;
+          if (githubOutput) {
+            fs.appendFileSync(githubOutput, `version=${expectedVersion}\n`);
+            fs.appendFileSync(githubOutput, `is_prerelease=${isPrerelease ? 'true' : 'false'}\n`);
+          }
+          console.log(`Versión oficial verificada correctamente: ${tag} (${expectedVersion})`);
+          EOF
+
+      - name: Instalar dependencias
+        working-directory: origo-app
+        run: npm ci
+
+      - name: Verificar TypeScript estricto
+        working-directory: origo-app
+        run: |
+          npx tsc --noEmit
+          npm run typecheck
+
+      - name: Verificar linter (cero advertencias)
+        working-directory: origo-app
+        run: npm run lint -- --deny-warnings
+
+      - name: Ejecutar suite completa de tests (Vitest)
+        working-directory: origo-app
+        run: npm test
+
+      - name: Empaquetar PWA para GitHub Pages
+        working-directory: origo-app
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+        run: |
+          npm run build
+          (cd dist && zip -rq "../../release-artifacts/origo-raiz-${RELEASE_TAG}-pwa-pages.zip" .)
+
+      - name: Empaquetar PWA portable (base relativa ./ para Capacitor y self-hosting)
+        working-directory: origo-app
+        env:
+          VITE_BASE_PATH: ./
+        run: |
+          npm run build
+          (cd dist && zip -rq "../../release-artifacts/origo-raiz-${RELEASE_TAG}-pwa-portable.zip" .)
+
+      - name: Generar sumas de verificación SHA-256
+        working-directory: release-artifacts
+        run: sha256sum *.zip > SHA256SUMS.txt
+
+      - name: Publicar o actualizar GitHub Release oficial
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_PRERELEASE: ${{ steps.version.outputs.is_prerelease }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --title "ORIGO (RAÍZ) $RELEASE_TAG" \
+              --notes-file release-artifacts/release-notes.md
+            gh release upload "$RELEASE_TAG" \
+              "release-artifacts/origo-raiz-${RELEASE_TAG}-pwa-pages.zip" \
+              "release-artifacts/origo-raiz-${RELEASE_TAG}-pwa-portable.zip" \
+              release-artifacts/SHA256SUMS.txt \
+              --clobber
+          else
+            EXTRA_FLAG="--latest"
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              EXTRA_FLAG="--prerelease"
+            fi
+            gh release create "$RELEASE_TAG" \
+              "release-artifacts/origo-raiz-${RELEASE_TAG}-pwa-pages.zip" \
+              "release-artifacts/origo-raiz-${RELEASE_TAG}-pwa-portable.zip" \
+              release-artifacts/SHA256SUMS.txt \
+              --title "ORIGO (RAÍZ) $RELEASE_TAG" \
+              --notes-file release-artifacts/release-notes.md \
+              "$EXTRA_FLAG"
+          fi

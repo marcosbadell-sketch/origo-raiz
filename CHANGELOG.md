@@ -1,0 +1,48 @@
+# Changelog — ORIGO (RAÍZ)
+
+Todos los cambios relevantes de **ORIGO (RAÍZ)** se documentan en este archivo.
+
+El formato sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto adopta [Versionado Semántico 2.0.0 (SemVer)](https://semver.org/lang/es/).
+
+> **Invariante de compatibilidad de datos:** Las versiones de aplicación (`vMAJOR.MINOR.PATCH`) son independientes del esquema local de IndexedDB (`OrigoDatabase version(1)`) y del formato portable de copias de seguridad (`schema_version: 1`), que permanecen retrocompatibles.
+
+---
+
+## [Sin publicar]
+
+### Añadido
+- *(Pendiente de nuevos cambios en ramas `feat/*` o `fix/*`.)*
+
+---
+
+## [1.0.0] - 2026-12-10
+
+Primera versión oficial estable de **ORIGO (RAÍZ)** — PWA 100 % local-first y offline-first para Android, iPhone y navegador.
+
+### Añadido
+- **Arquitectura Local-First y Offline-First (`origo-app/`)**:
+  - React 19 + TypeScript estricto + Vite + Tailwind CSS v4 + `vite-plugin-pwa` (Workbox `autoUpdate`, 15 recursos precacheados sin llamadas de red ni activos remotos).
+  - Persistencia local con **Dexie.js v4** (`OrigoDatabase version(1)` en IndexedDB) y copias de seguridad JSON portables validadas (`schema_version: 1`, modos `replace` y `merge`).
+  - Optimización PWA para iPhone y Android (`viewport-fit=cover`, `safe-area-inset-*`, iconos PNG locales `180/192/512/maskable`) y soporte de despliegue HTTPS en GitHub Pages (`/origo-raiz/`) y bundle relativo (`./`) para futuro empaquetado Capacitor.
+- **Catálogo Ancestral congelado de 113 ejercicios (`src/data/exercises.ts`, `src/data/catalog/*.ts`)**:
+  - 70 ejercicios base del PRD v1.4 + 43 ejercicios de expansión (100 % `is_whole_body: true`, `>= 3` pasos técnicos por ejercicio, 54 orientados a flexibilidad activa, movilidad estructural o descompresión felina, cobertura de los 10 `EquipmentType` y alternativas seguras para las 10 `BodyZone`).
+  - Biblioteca Ancestral con búsqueda normalizada sin diacríticos, filtros combinables por origen/patrón/equipamiento/perfil y ficha detallada con alternativas internas.
+- **Motor biológico puro y determinista (`src/engine/`)**:
+  - Semáforo corporal de 10 zonas (`0=Verde`, `1=Amarillo`, `2=Naranja`, `3=Rojo`) con sustitución y *flushing* en Naranja y bloqueo absoluto en Rojo.
+  - Filtrado previo estricto por `UserEquipmentProfile` (`none`, `pullup_bar`, `sled`, `rings`, `rope`, `clubbell`, `odd_object`, `wooden_staff`, `parallettes`, `hill_or_stairs`).
+  - Ritmo biológico con separación obligatoria `48–72 h` entre sesiones Nivel 3 (**"La Caza"**), bloque único sin series repetitivas, frescura elástica al inicio (`elastic_freshness`) y estructura obligatoria en 3 fases (`stalking_dns` → `main_event` → `feline_decompression`).
+  - Calibración progresiva de duraciones, progresión asimétrica de impactos (`+10–15 %` semanal), soporte de zona horaria IANA determinista, diagnóstico longitudinal y analítica ancestral (calendario `48–72 h`, racha de movilidad/descompresión y mapa de calor de molestias).
+- **Cronómetro de Caza en vivo, Test Físico y GPS local (`HuntTimerOverlay`, `FitnessTestModal`, `FitnessTestLiveRunner`)**:
+  - Ejecución en vivo fullscreen de alto contraste con encadenamiento fluido dentro de cada fase, parada manual obligatoria al cierre de fase (`phase_review`), recuperación segura tras recarga (`localStorage`), audio Web Audio offline, vibración, Wake Lock y voz local en español activada por defecto.
+  - Medición GPS 100 % local vía `navigator.geolocation.watchPosition` para carreras/sprints y Test de Estado Físico con filtro de precisión y respaldo inmediato a cronómetro manual.
+- **Selector anatómico doble y Motor de Animación SVG offline (`DualBodyAnatomySvg`, `exerciseAnimation.ts`, `ExerciseVisualGuide.tsx`)**:
+  - Selector anatómico Frente + Espaldas (21 regiones independientes con selección individual limpia sin recuadro envolvente de foco).
+  - 44 escenas SVG articuladas y direccionales cubriendo los 113 ejercicios sin vídeo ni red, convención cromática opaca (`Der` marfil / `Izq` azul acero / torso grafito / mirada y aparato ámbar), guías visuales de rango de movimiento (ROM) y fichas concisas **"Qué · Cómo · Por qué"** estilo Freeletics.
+  - Cabecera única de acciones principales en **Hoy** (`Generar Sesión del Día` + `Test de estado físico`).
+- **Control de versiones, CI/CD y Releases en GitHub (`.github/workflows/`)**:
+  - `ci.yml`: validación automática en `main`, ramas de trabajo y Pull Requests (`tsc --noEmit`, `typecheck`, `oxlint --deny-warnings`, `vitest run` con 19 suites / 125 tests, builds raíz y `./`, y coherencia de versión).
+  - `deploy-pages.yml`: despliegue automático HTTPS a GitHub Pages en `https://marcosbadell-sketch.github.io/origo-raiz/`.
+  - `release.yml`: publicación automatizada de GitHub Releases oficiales en tags `vX.Y.Z` con validación estricta frente a `package.json`/`package-lock.json`/`CHANGELOG.md`, paquetes PWA `.zip` y sumas `SHA256SUMS.txt`.
+
+[Sin publicar]: https://github.com/marcosbadell-sketch/origo-raiz/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/marcosbadell-sketch/origo-raiz/releases/tag/v1.0.0

@@ -137,3 +137,18 @@
 - [x] **Pruebas y verificaciones en verde**:
   - `origo-app/src/data/exerciseMedia.test.ts` (8 tests: 113/113 ejercicios, 44 escenas dentro de `viewBox="0 0 220 146"`, diferenciación real de los 7 saltos/explosivos, sentadilla Freeletics, barra, cuadrupedia y supino, muestreo denso de 40 pasos × 113 ejercicios con cierre `0 ≡ 1`, orientación explícita y ficha Qué/Cómo/Por qué 113/113) + `origo-app/src/components/ExerciseAnimationIntegration.test.tsx` (4 tests).
   - `npx tsc --noEmit`, `npm --prefix origo-app run typecheck`, `npm --prefix origo-app run lint -- --deny-warnings` (`0 warnings, 0 errors` en 73 archivos), `npm --prefix origo-app test` (`19 suites, 125 tests`) y `npm --prefix origo-app run build` (PWA 15 entradas precacheadas).
+
+---
+
+## Versión Oficial `v1.0.0` y Control de Versiones en GitHub ✅ COMPLETADA (10/12/2026)
+
+### Entregables completados
+- [x] **Código fuente e invariantes intactos al 100 %**: cero cambios en `origo-app/src/` (`src/types/domain.ts`, `OrigoDatabase version(1)`, `src/db/backup.ts` `schema_version: 1`, `src/engine/`, catálogo de 113 ejercicios y motor SVG de 44 escenas preservados exactamente como en `e92c169`).
+- [x] **Versionado Semántico (`SemVer 2.0.0`) y trazabilidad**:
+  - Versión oficial **`1.0.0`** sincronizada en `origo-app/package.json` y `origo-app/package-lock.json`.
+  - Creados `CHANGELOG.md` (Keep a Changelog 1.1.0 con registro completo de `v1.0.0` y sección `[Sin publicar]`) y `docs/versioning.md` (guía de ramas `main`/`feat/*`/`fix/*`/`exp/*`, publicación de tags `vX.Y.Z`, rollbacks seguros y protección de rama/tags en GitHub), enlazados en `README.md`.
+- [x] **Automatización de Releases y control de calidad en GitHub (`.github/`)**:
+  - `.github/workflows/release.yml`: al publicar cualquier tag anotado `vX.Y.Z`, valida coherencia exacta entre tag, `package.json`, `package-lock.json` y `CHANGELOG.md`, ejecuta la suite completa (`tsc`, `typecheck`, `oxlint --deny-warnings`, `vitest run`), genera los paquetes oficiales `.zip` de la PWA (GitHub Pages y portable `./`) con `SHA256SUMS.txt` y crea/publica automáticamente la **GitHub Release** oficial.
+  - `.github/workflows/ci.yml`: ampliado a ramas `feat/**`, `fix/**` y `release/**` además de `main` y Pull Requests, con verificación automática de sincronización de versión entre `package.json` y `package-lock.json`.
+  - `.github/pull_request_template.md`: checklist estándar de invariantes biológicos, changelog y checks obligatorios para cada Pull Request.
+- [x] **Publicación oficial en GitHub**: commit `chore(release): v1.0.0` + tag anotado inmutable `v1.0.0` subidos a `origin`, con GitHub Release `v1.0.0` y workflows de CI/Pages/Release verificados en verde.
