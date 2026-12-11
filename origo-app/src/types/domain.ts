@@ -95,6 +95,7 @@ export type SessionPhase = (typeof SESSION_PHASES)[number];
 
 export const EQUIPMENT_TYPES = [
   'none',
+  'training_mat',
   'pullup_bar',
   'sled',
   'rings',

@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react'
+import { Film, Pause, Play, Sparkles } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
   CYCLE_STAGE_COUNT,
@@ -22,6 +22,17 @@ import {
   resolveExerciseVisualSpec,
   type ExerciseVisualScene,
 } from '../data/exerciseMedia'
+import {
+  getReadyExerciseVideoAsset,
+  READABLE_COMPACT_STEP_MS,
+  resolvePublicVideoUrl,
+  resolveStepIndexForVideoTime,
+  resolveTwoPhaseTimeline,
+  STEP_HOLD_DURATION_MS,
+  TWO_PHASE_FLUID_PREVIEW_MS,
+  type ExerciseVideoAsset,
+  type VideoPlaybackMode,
+} from '../data/exerciseVideoManifest'
 import { BODY_ZONES, BODY_ZONE_LABELS, type Exercise } from '../types/domain'
 
 export type ExerciseVisualGuideVariant = 'full' | 'live' | 'preview' | 'compact'
@@ -32,6 +43,10 @@ export interface ExerciseVisualGuideProps {
   exercise: Exercise
   variant?: ExerciseVisualGuideVariant
   autoPlay?: boolean
+  /** Modo inicial opcional (por defecto 'two_phase' en 'full' y 'normal_1x' en resto) */
+  initialMode?: VideoPlaybackMode
+  /** Inyección opcional de activo de vídeo (para pruebas deterministas o vista previa) */
+  videoAssetOverride?: ExerciseVideoAsset | null
   className?: string
 }
 
@@ -1074,22 +1089,64 @@ function SceneSvgCanvas({
 
 type PlaybackMode = 'loop' | number
 
+const PLAYBACK_MODE_LABELS: Readonly<Record<VideoPlaybackMode, string>> = {
+  two_phase: '2 fases (3 s + 1×)',
+  normal_1x: 'Ritmo real (1×)',
+  slow_05x: 'Lento (0.5×)',
+}
+
 export function ExerciseVisualGuide({
   exercise,
   variant = 'full',
   autoPlay = true,
+  initialMode,
+  videoAssetOverride,
   className,
 }: ExerciseVisualGuideProps) {
   const resolved = resolveExerciseVisualSpec(exercise)
   const { scene } = resolved
   const executionGuide = getExerciseExecutionGuide(exercise.id)
+  const readyVideoAsset =
+    videoAssetOverride !== undefined
+      ? videoAssetOverride
+      : getReadyExerciseVideoAsset(exercise.id) ?? null
   const laterality = resolveExerciseLaterality(exercise)
   const technique = resolveExerciseTechniqueBrief(exercise, scene)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
   const isPageVisible = useDocumentVisible()
   const [isInView, setIsInView] = useState<boolean>(true)
   const isCompactCanvas = variant === 'preview' || variant === 'compact'
+
+  const defaultVideoMode: VideoPlaybackMode =
+    initialMode ?? (variant === 'full' ? 'two_phase' : 'normal_1x')
+
+  const [videoModeState, setVideoModeState] = useState<{
+    exerciseId: string
+    mode: VideoPlaybackMode
+  }>({
+    exerciseId: exercise.id,
+    mode: defaultVideoMode,
+  })
+
+  const [mediaPrefState, setMediaPrefState] = useState<{
+    exerciseId: string
+    preferSvg: boolean
+    videoFailed: boolean
+  }>({
+    exerciseId: exercise.id,
+    preferSvg: false,
+    videoFailed: false,
+  })
+
+  const [videoCurrentTimeState, setVideoCurrentTimeState] = useState<{
+    exerciseId: string
+    timeSec: number
+  }>({
+    exerciseId: exercise.id,
+    timeSec: 0,
+  })
 
   const [playbackState, setPlaybackState] = useState<{
     exerciseId: string
@@ -1102,9 +1159,11 @@ export function ExerciseVisualGuide({
   const [cycleState, setCycleState] = useState<{
     exerciseId: string
     phase: number
+    elapsedMs: number
   }>({
     exerciseId: exercise.id,
     phase: 0,
+    elapsedMs: 0,
   })
 
   const activeMode: PlaybackMode =
@@ -1114,7 +1173,32 @@ export function ExerciseVisualGuide({
         ? 'loop'
         : 0
 
+  const activeVideoMode: VideoPlaybackMode =
+    videoModeState.exerciseId === exercise.id
+      ? videoModeState.mode
+      : defaultVideoMode
+
+  const preferSvg =
+    mediaPrefState.exerciseId === exercise.id ? mediaPrefState.preferSvg : false
+  const videoFailed =
+    mediaPrefState.exerciseId === exercise.id
+      ? mediaPrefState.videoFailed
+      : false
+
+  const useVideoSurface =
+    readyVideoAsset !== null &&
+    !preferSvg &&
+    !videoFailed &&
+    (variant === 'full' || variant === 'live')
+
   const cyclePhase = cycleState.exerciseId === exercise.id ? cycleState.phase : 0
+  const elapsedMs =
+    cycleState.exerciseId === exercise.id ? cycleState.elapsedMs : 0
+  const videoCurrentTimeSec =
+    videoCurrentTimeState.exerciseId === exercise.id
+      ? videoCurrentTimeState.timeSec
+      : 0
+
   const isLoopDesired = activeMode === 'loop' && autoPlay
   const shouldAnimate =
     !prefersReducedMotion && isLoopDesired && isInView && isPageVisible
@@ -1148,7 +1232,11 @@ export function ExerciseVisualGuide({
     if (!shouldAnimate) {
       return
     }
-    const cycleDurationMs = getSceneCycleDurationMs(scene.id)
+    const baseCycleDurationMs = getSceneCycleDurationMs(scene.id)
+    const effectiveCycleDurationMs =
+      activeVideoMode === 'slow_05x'
+        ? baseCycleDurationMs * 2
+        : baseCycleDurationMs
 
     let rafId = 0
     let lastTickMs: number | null = null
@@ -1157,12 +1245,14 @@ export function ExerciseVisualGuide({
       if (lastTickMs !== null) {
         const deltaMs = Math.max(0, Math.min(100, nowMs - lastTickMs))
         if (deltaMs > 0) {
-          const phaseDelta = deltaMs / cycleDurationMs
+          const phaseDelta = deltaMs / effectiveCycleDurationMs
           setCycleState((prev) => ({
             exerciseId: exercise.id,
             phase: normalizeCyclePhase(
               (prev.exerciseId === exercise.id ? prev.phase : 0) + phaseDelta,
             ),
+            elapsedMs:
+              (prev.exerciseId === exercise.id ? prev.elapsedMs : 0) + deltaMs,
           }))
         }
       }
@@ -1174,13 +1264,28 @@ export function ExerciseVisualGuide({
     return () => {
       window.cancelAnimationFrame(rafId)
     }
-  }, [shouldAnimate, scene.id, exercise.id])
+  }, [shouldAnimate, scene.id, exercise.id, activeVideoMode])
 
   const guideTotalSteps = executionGuide?.execution_steps.length ?? CYCLE_STAGE_COUNT
   const clampedManualStep =
     activeMode !== 'loop'
       ? Math.max(0, Math.min(guideTotalSteps - 1, activeMode))
       : undefined
+
+  const isTwoPhaseActive =
+    variant === 'full' &&
+    activeVideoMode === 'two_phase' &&
+    clampedManualStep === undefined &&
+    !prefersReducedMotion
+
+  const twoPhaseSnapshot = isTwoPhaseActive
+    ? resolveTwoPhaseTimeline(elapsedMs, guideTotalSteps, {
+        holdMsPerStep: STEP_HOLD_DURATION_MS,
+        fluidPhaseMs: readyVideoAsset
+          ? Math.round(readyVideoAsset.duration_sec * 1_000)
+          : TWO_PHASE_FLUID_PREVIEW_MS,
+      })
+    : null
 
   const explicitStageIndex: CycleStageIndex | undefined =
     clampedManualStep !== undefined
@@ -1189,7 +1294,12 @@ export function ExerciseVisualGuide({
         : (clampedManualStep as CycleStageIndex)
       : prefersReducedMotion
         ? 0
-        : undefined
+        : twoPhaseSnapshot?.phase === 'step_hold'
+          ? mapGuideStepToCycleStage(
+              twoPhaseSnapshot.stepIndex,
+              guideTotalSteps,
+            )
+          : undefined
 
   const sampled = sampleExerciseAnimationFrame(
     scene,
@@ -1227,20 +1337,95 @@ export function ExerciseVisualGuide({
       }))
 
   const totalDisplaySteps = displaySteps.length
+
+  // Sincronización legible de pasos:
+  // - Paso manual pulsado: fija ese paso exacto
+  // - Modo 2 Fases (Opción C): Fase 1 (3 s por paso) → Fase 2 (ritmo real 1× sincronizado)
+  // - Vídeo fluido: sincronizado a `step_cue_times_sec`
+  // - SVG en tarjetas/preview/live: cadencia legible de 3 s por paso (nunca 0,4 s)
   const activeStepIndex =
     clampedManualStep !== undefined
       ? clampedManualStep
       : prefersReducedMotion
         ? 0
-        : executionGuide
-          ? Math.min(
-              totalDisplaySteps - 1,
-              Math.floor(sampled.cyclePhase * totalDisplaySteps),
-            )
-          : sampled.activeStageIndex
+        : twoPhaseSnapshot !== null
+          ? twoPhaseSnapshot.phase === 'step_hold'
+            ? twoPhaseSnapshot.stepIndex
+            : useVideoSurface && readyVideoAsset
+              ? resolveStepIndexForVideoTime(
+                  videoCurrentTimeSec,
+                  readyVideoAsset.step_cue_times_sec,
+                )
+              : twoPhaseSnapshot.stepIndex
+          : useVideoSurface && readyVideoAsset
+            ? resolveStepIndexForVideoTime(
+                videoCurrentTimeSec,
+                readyVideoAsset.step_cue_times_sec,
+              )
+            : executionGuide
+              ? Math.floor(elapsedMs / READABLE_COMPACT_STEP_MS) %
+                totalDisplaySteps
+              : sampled.activeStageIndex
 
   const activeStep = displaySteps[activeStepIndex] ?? displaySteps[0]
   const displayStepNumber = activeStepIndex + 1
+
+  // Sincronización del elemento <video> con el modo 2 fases, velocidad 0.5x/1x o salto manual de paso
+  useEffect(() => {
+    if (!useVideoSurface || !readyVideoAsset) {
+      return
+    }
+    const videoEl = videoRef.current
+    if (!videoEl) {
+      return
+    }
+
+    const targetCueTime =
+      readyVideoAsset.step_cue_times_sec[activeStepIndex] ?? 0
+
+    if (!shouldAnimate || clampedManualStep !== undefined) {
+      videoEl.pause()
+      if (Math.abs(videoEl.currentTime - targetCueTime) > 0.12) {
+        try {
+          videoEl.currentTime = targetCueTime
+        } catch {
+          // Ignorar si el metadata aún no cargó
+        }
+      }
+      return
+    }
+
+    if (twoPhaseSnapshot?.phase === 'step_hold') {
+      videoEl.pause()
+      if (Math.abs(videoEl.currentTime - targetCueTime) > 0.12) {
+        try {
+          videoEl.currentTime = targetCueTime
+        } catch {
+          // Ignorar antes de loadedmetadata
+        }
+      }
+      return
+    }
+
+    const desiredRate = activeVideoMode === 'slow_05x' ? 0.5 : 1
+    if (videoEl.playbackRate !== desiredRate) {
+      videoEl.playbackRate = desiredRate
+    }
+    if (videoEl.paused) {
+      const playPromise = videoEl.play()
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => undefined)
+      }
+    }
+  }, [
+    useVideoSurface,
+    readyVideoAsset,
+    shouldAnimate,
+    clampedManualStep,
+    twoPhaseSnapshot?.phase,
+    activeStepIndex,
+    activeVideoMode,
+  ])
 
   const handleTogglePlay = () => {
     if (prefersReducedMotion) {
@@ -1263,6 +1448,24 @@ export function ExerciseVisualGuide({
       })
     }
   }
+
+  const handleSelectVideoMode = (nextMode: VideoPlaybackMode) => {
+    setVideoModeState({ exerciseId: exercise.id, mode: nextMode })
+    setPlaybackState({ exerciseId: exercise.id, mode: 'loop' })
+    setCycleState({ exerciseId: exercise.id, phase: 0, elapsedMs: 0 })
+  }
+
+  const baseUrl = import.meta.env.BASE_URL ?? '/'
+  const resolvedVideoMp4 = readyVideoAsset
+    ? resolvePublicVideoUrl(readyVideoAsset.mp4_path, baseUrl)
+    : null
+  const resolvedVideoWebm =
+    readyVideoAsset && readyVideoAsset.webm_path
+      ? resolvePublicVideoUrl(readyVideoAsset.webm_path, baseUrl)
+      : null
+  const resolvedVideoPoster = readyVideoAsset
+    ? resolvePublicVideoUrl(readyVideoAsset.poster_path, baseUrl)
+    : null
 
   // 1) Vista previa con mayor presencia visual en tarjetas de SessionPlanView (antes de empezar)
   if (variant === 'preview') {
@@ -1312,27 +1515,64 @@ export function ExerciseVisualGuide({
     )
   }
 
-  // 2) Vista limpia en bucle automático durante el entrenamiento en vivo
+  // 2) Vista limpia en bucle automático durante el entrenamiento en vivo (arranca en Ritmo real 1×)
   if (variant === 'live') {
     return (
       <div
         ref={containerRef}
         className={`flex flex-col items-center gap-1.5 ${className ?? ''}`}
       >
-        <SceneSvgCanvas
-          scene={scene}
-          sampled={sampled}
-          laterality={laterality}
-          animationState={animationState}
-          compact={false}
-          showFrameStroke={false}
-          svgClassName="block h-32 w-48 sm:h-36 sm:w-56"
-          label={`Animación en vivo de ${exercise.name} (${laterality.shortLabel}) — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
-        />
+        {useVideoSurface && resolvedVideoMp4 ? (
+          <div className="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950">
+            <video
+              ref={videoRef}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              poster={resolvedVideoPoster ?? undefined}
+              aria-label={`Vídeo en vivo de ${exercise.name} — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
+              data-video-exercise={exercise.id}
+              data-video-mode={activeVideoMode}
+              onTimeUpdate={(event) => {
+                setVideoCurrentTimeState({
+                  exerciseId: exercise.id,
+                  timeSec: event.currentTarget.currentTime,
+                })
+              }}
+              onError={() => {
+                setMediaPrefState({
+                  exerciseId: exercise.id,
+                  preferSvg: false,
+                  videoFailed: true,
+                })
+              }}
+              className="block h-32 w-56 object-cover sm:h-36 sm:w-64"
+            >
+              {resolvedVideoWebm && (
+                <source src={resolvedVideoWebm} type="video/webm" />
+              )}
+              <source src={resolvedVideoMp4} type="video/mp4" />
+            </video>
+          </div>
+        ) : (
+          <SceneSvgCanvas
+            scene={scene}
+            sampled={sampled}
+            laterality={laterality}
+            animationState={animationState}
+            compact={false}
+            showFrameStroke={false}
+            svgClassName="block h-32 w-48 sm:h-36 sm:w-56"
+            label={`Animación en vivo de ${exercise.name} (${laterality.shortLabel}) — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
+          />
+        )}
         <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
-          <LateralityLegend leadSide={sampled.leadSide} />
+          {!useVideoSurface && <LateralityLegend leadSide={sampled.leadSide} />}
           <span className="text-[10px] font-semibold text-neutral-400">
-            · {laterality.shortLabel}
+            {useVideoSurface ? 'Ritmo real (1×) · ' : '· '}
+            {laterality.shortLabel}
           </span>
         </div>
         <CycleStagePills
@@ -1410,39 +1650,161 @@ export function ExerciseVisualGuide({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleTogglePlay}
-          aria-pressed={isPlayingLoop}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:border-amber-400"
-        >
-          {isPlayingLoop ? (
-            <>
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-              Pausar
-            </>
-          ) : (
-            <>
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              {prefersReducedMotion ? 'Siguiente paso' : 'Reproducir'}
-            </>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {readyVideoAsset && !videoFailed && (
+            <button
+              type="button"
+              onClick={() =>
+                setMediaPrefState({
+                  exerciseId: exercise.id,
+                  preferSvg: !preferSvg,
+                  videoFailed: false,
+                })
+              }
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-950 px-2.5 py-1.5 text-xs font-semibold text-sky-300 transition-colors hover:border-sky-400"
+            >
+              {preferSvg ? (
+                <>
+                  <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ver vídeo
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  Esquema SVG
+                </>
+              )}
+            </button>
           )}
-        </button>
+
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            aria-pressed={isPlayingLoop}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:border-amber-400"
+          >
+            {isPlayingLoop ? (
+              <>
+                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                Pausar
+              </>
+            ) : (
+              <>
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                {prefersReducedMotion ? 'Siguiente paso' : 'Reproducir'}
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Selector de ritmo (Opción C: 2 Fases 3 s/paso + fluido | Ritmo real 1× | Lento 0.5×) */}
+      <div
+        role="group"
+        aria-label="Modo de ritmo de la demostración"
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {(['two_phase', 'normal_1x', 'slow_05x'] as const).map((modeOption) => {
+          const selected = activeVideoMode === modeOption
+          return (
+            <button
+              key={modeOption}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => handleSelectVideoMode(modeOption)}
+              className={`min-h-9 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                selected
+                  ? 'border-amber-400 bg-amber-400/15 text-amber-200'
+                  : 'border-neutral-800 bg-neutral-950/70 text-neutral-400 hover:border-neutral-600 hover:text-neutral-200'
+              }`}
+            >
+              {PLAYBACK_MODE_LABELS[modeOption]}
+            </button>
+          )
+        })}
+
+        {twoPhaseSnapshot && (
+          <span
+            data-two-phase-state={twoPhaseSnapshot.phase}
+            className={`ml-auto inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+              twoPhaseSnapshot.phase === 'step_hold'
+                ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
+                : 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+            }`}
+          >
+            {twoPhaseSnapshot.phase === 'step_hold'
+              ? `Fase 1 · Pausa paso (${twoPhaseSnapshot.holdSecondsRemaining} s)`
+              : 'Fase 2 · Ritmo real (1×)'}
+          </span>
+        )}
       </div>
 
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-stretch">
         <div className="flex w-full flex-col items-center justify-center gap-2 sm:w-auto">
-          <SceneSvgCanvas
-            scene={scene}
-            sampled={sampled}
-            laterality={laterality}
-            animationState={animationState}
-            compact={false}
-            svgClassName="block h-44 w-full max-w-[272px] sm:w-64"
-            label={`${scene.title} (${laterality.shortLabel}) — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
-          />
+          {useVideoSurface && resolvedVideoMp4 ? (
+            <div className="w-full max-w-[296px] overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950 sm:w-72">
+              <video
+                ref={videoRef}
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="metadata"
+                poster={resolvedVideoPoster ?? undefined}
+                aria-label={`Vídeo técnico de ${exercise.name} — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
+                data-video-exercise={exercise.id}
+                data-video-mode={activeVideoMode}
+                onTimeUpdate={(event) => {
+                  setVideoCurrentTimeState({
+                    exerciseId: exercise.id,
+                    timeSec: event.currentTarget.currentTime,
+                  })
+                }}
+                onError={() => {
+                  setMediaPrefState({
+                    exerciseId: exercise.id,
+                    preferSvg: false,
+                    videoFailed: true,
+                  })
+                }}
+                className="block aspect-video w-full object-cover"
+              >
+                {resolvedVideoWebm && (
+                  <source src={resolvedVideoWebm} type="video/webm" />
+                )}
+                <source src={resolvedVideoMp4} type="video/mp4" />
+              </video>
+            </div>
+          ) : (
+            <SceneSvgCanvas
+              scene={scene}
+              sampled={sampled}
+              laterality={laterality}
+              animationState={animationState}
+              compact={false}
+              svgClassName="block h-44 w-full max-w-[272px] sm:w-64"
+              label={`${scene.title} (${laterality.shortLabel}) — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
+            />
+          )}
+
+          {twoPhaseSnapshot?.phase === 'step_hold' && (
+            <div
+              aria-hidden="true"
+              className="h-1.5 w-full max-w-[272px] overflow-hidden rounded-full bg-neutral-800"
+            >
+              <div
+                className="h-full rounded-full bg-amber-400 transition-[width] duration-75"
+                style={{
+                  width: `${Math.round(twoPhaseSnapshot.phaseProgress * 100)}%`,
+                }}
+              />
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <LateralityLegend leadSide={sampled.leadSide} detailed />
+            {!useVideoSurface && (
+              <LateralityLegend leadSide={sampled.leadSide} detailed />
+            )}
             <CycleStagePills
               steps={displaySteps}
               activeStepIndex={activeStepIndex}

@@ -16,7 +16,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Descompresión lumbar neutra y activación del cilindro respiratorio profundo (diafragma, transverso y suelo pélvico) sin carga en muñecas ni rodillas.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -51,7 +51,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Lubricación de caderas y columna torácica replicando el balanceo DNS con cero extensión ni carga sobre las muñecas.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -86,7 +86,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Apertura dorsal, fuerza escapular en elevación y elasticidad de cadena posterior sin apoyar peso sobre las muñecas.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -198,7 +198,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Articulación espinal clásica de suelo vértebra a vértebra combinada con respiración profunda y elongación de cadena posterior sin apoyo de muñecas ni rodillas.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -235,7 +235,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Rotación axial de la columna torácica integrada con oblicuos y respiración intercostal profunda con descarga completa de rodillas, tobillos y muñecas.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -270,7 +270,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Integración de escápulas, extensores dorsales y cadena posterior alta en suelo sin ninguna carga en muñecas, caderas, rodillas ni tobillos.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -305,7 +305,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Control rotacional de la pelvis, oblicuos profundos y cintura escapular anclada en suelo con cero carga sobre muñecas, rodillas o tobillos.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 1,
@@ -342,7 +342,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Apertura intercostal y elongación axial de toda la línea fascial lateral desde la pelvis hasta las puntas de los dedos sin compresión articular.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -377,7 +377,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Liberación profunda de psoas, descompresión lumbar y regulación parasimpática integral con impacto nulo en todas las articulaciones.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -412,7 +412,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Rotación externa de cadera y descarga glútea/ciática sin carga axial ni presión sobre las rodillas (alternativa segura a Paloma).',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -447,7 +447,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Lubricación bilateral de rotación interna y externa de caderas y torsión lumbar suave con descarga total de rodillas, tobillos y muñecas.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -482,7 +482,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Descarga inmediata de la columna lumbar, apertura diafragmática costal y recuperación del sistema nervioso autónomo.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -587,7 +587,7 @@ export const EXPANSION_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Movilidad rotacional de columna torácica y apertura escapular guiada por palo de madera con descarga total de rodillas y tobillos.',
     primary_pattern: 'mobility',
     required_equipment: ['wooden_staff'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,

@@ -16,7 +16,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Estabilidad profunda anti-extensión de tronco, hombros y flexores de cadera en cadena cruzada con cero carga sobre muñecas, rodillas, tobillos ni lumbar.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 1,
@@ -53,7 +53,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Integración de la cadena posterior cruzada (glúteo, dorsal ancho y columna neutra) entrenando control anti-rotacional en 3 articulaciones.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -90,7 +90,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Fuerza global de cadena anterior, serrato y estabilidad anti-rotacional con cero carga sobre muñecas ni impacto en rodillas.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -128,7 +128,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Fuerza global de la línea lateral (glúteo medio, oblicuos, serrato y rotación torácica) sin ningún apoyo sobre las muñecas.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -166,7 +166,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Fuerza concéntrica e isométrica de isquiotibiales, glúteos y núcleo en cadena cerrada protegiendo rodillas, tobillos, hombros y muñecas.',
     primary_pattern: 'hinge',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -204,7 +204,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Potencia total de cuerpo completo en bloque único uniendo descenso al suelo, empuje, recogida de cadera y extensión vertical limpia.',
     primary_pattern: 'locomotion',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -243,7 +243,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Potencia explosiva de cadera combinada con apertura profunda de aductores y soporte escapular en plancha.',
     primary_pattern: 'squat',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 2,
@@ -282,7 +282,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Potencia global suelo-pie de piernas, cadera y núcleo eliminando completamente el apoyo y la carga sobre las muñecas.',
     primary_pattern: 'locomotion',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 0,
@@ -321,7 +321,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Empuje global en cadena cerrada unido a flexión lateral de cadera, activación de oblicuos y movilidad inguinal.',
     primary_pattern: 'push',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 3,
@@ -360,7 +360,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Estabilidad escapular, empuje unilateral integrado y control anti-rotacional de pelvis y abdomen en cadena completa.',
     primary_pattern: 'push',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -591,7 +591,7 @@ export const EXPANSION_SAFETY_EQUIPMENT_EXERCISES: readonly Exercise[] = [
       'Tracción horizontal espiral de tren superior y núcleo con descarga completa de rodillas y tobillos.',
     primary_pattern: 'pull',
     required_equipment: ['rope'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,

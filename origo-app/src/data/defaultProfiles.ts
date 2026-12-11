@@ -20,7 +20,7 @@ export const DEFAULT_EQUIPMENT_PROFILES: readonly UserEquipmentProfile[] = [
   {
     id: 'profile-casa',
     name: 'Casa',
-    available_equipment: ['none', 'wooden_staff', 'parallettes'],
+    available_equipment: ['none', 'training_mat', 'wooden_staff', 'parallettes'],
     is_default: false,
   },
   {

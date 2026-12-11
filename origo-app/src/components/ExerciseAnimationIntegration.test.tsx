@@ -257,7 +257,11 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     const splitLungesGuide = getExerciseExecutionGuide('leon-split-lunges')!
     const altRaf = installManualRafController()
     const altContainer = mountComponent(
-      <ExerciseVisualGuide exercise={splitLunges} variant="full" />,
+      <ExerciseVisualGuide
+        exercise={splitLunges}
+        variant="full"
+        initialMode="normal_1x"
+      />,
     )
     const altSvg =
       altContainer.querySelector<SVGSVGElement>('svg[data-scene-id]')
@@ -305,7 +309,11 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     const broadJumpEx = getExerciseById('exp-elastic-broad-jumps')!
     const jumpRaf = installManualRafController()
     const jumpContainer = mountComponent(
-      <ExerciseVisualGuide exercise={broadJumpEx} variant="full" />,
+      <ExerciseVisualGuide
+        exercise={broadJumpEx}
+        variant="full"
+        initialMode="normal_1x"
+      />,
     )
     const jumpSvg =
       jumpContainer.querySelector<SVGSVGElement>('svg[data-scene-id]')

@@ -77,7 +77,25 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Excluye deliberadamente los vídeos MP4/WebM/WebP del precaché inicial PWA
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/videos\/pilot\/.*\.(?:mp4|webm|webp)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'origo-exercise-videos-v1',
+              rangeRequests: true,
+              cacheableResponse: {
+                statuses: [0, 200, 206],
+              },
+              expiration: {
+                maxEntries: 60,
+                maxAgeSeconds: 60 * 60 * 24 * 180,
+              },
+            },
+          },
+        ],
       },
     }),
   ],

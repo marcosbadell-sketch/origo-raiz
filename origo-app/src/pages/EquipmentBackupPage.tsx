@@ -5,14 +5,26 @@ import {
   Download,
   Dumbbell,
   Edit3,
+  Film,
   Plus,
   ShieldAlert,
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EQUIPMENT_LABELS } from '../components/libraryMeta'
 import { normalizeAvailableEquipment } from '../data/defaultProfiles'
+import {
+  EXERCISE_VIDEO_MANIFEST,
+  listReadyPilotVideoAssets,
+} from '../data/exerciseVideoManifest'
+import {
+  clearPilotVideoCache,
+  downloadPilotVideosForOffline,
+  getPilotVideoCacheStatus,
+  type PilotVideoCacheStatus,
+  type PilotVideoDownloadProgress,
+} from '../utils/videoOfflineCache'
 import {
   MAX_BACKUP_FILE_BYTES,
   MAX_PROFILE_NAME_LENGTH,
@@ -70,6 +82,62 @@ export function EquipmentBackupPage({
   const [importMode, setImportMode] = useState<BackupImportMode>('merge')
   const [backupErrors, setBackupErrors] = useState<string[]>([])
   const [backupSuccess, setBackupSuccess] = useState<string | null>(null)
+
+  const readyPilotVideos = listReadyPilotVideoAssets()
+  const [videoCacheStatus, setVideoCacheStatus] =
+    useState<PilotVideoCacheStatus | null>(null)
+  const [videoDownloadProgress, setVideoDownloadProgress] =
+    useState<PilotVideoDownloadProgress | null>(null)
+  const [videoCacheMessage, setVideoCacheMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void getPilotVideoCacheStatus(
+      listReadyPilotVideoAssets(),
+      import.meta.env.BASE_URL ?? '/',
+    ).then((status) => {
+      if (active) {
+        setVideoCacheStatus(status)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const handleDownloadPilotVideos = async () => {
+    setVideoCacheMessage(null)
+    const assets = listReadyPilotVideoAssets()
+    const result = await downloadPilotVideosForOffline(
+      assets,
+      import.meta.env.BASE_URL ?? '/',
+      (progress) => setVideoDownloadProgress(progress),
+    )
+    setVideoDownloadProgress(null)
+    const updated = await getPilotVideoCacheStatus(
+      assets,
+      import.meta.env.BASE_URL ?? '/',
+    )
+    setVideoCacheStatus(updated)
+    setVideoCacheMessage(
+      result.ok
+        ? `Listo: ${result.downloaded} vídeo(s) guardados en el dispositivo para modo avión.`
+        : (result.error ?? 'No se pudieron guardar todos los vídeos.'),
+    )
+  }
+
+  const handleClearPilotVideos = async () => {
+    setVideoCacheMessage(null)
+    await clearPilotVideoCache()
+    const updated = await getPilotVideoCacheStatus(
+      listReadyPilotVideoAssets(),
+      import.meta.env.BASE_URL ?? '/',
+    )
+    setVideoCacheStatus(updated)
+    setVideoCacheMessage(
+      'Caché local de vídeos vaciada. El respaldo SVG sigue disponible al 100 % offline.',
+    )
+  }
 
   const openCreateForm = () => {
     setProfileFeedback(null)
@@ -669,6 +737,88 @@ export function EquipmentBackupPage({
                 className="inline-flex min-h-11 items-center rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-neutral-200"
               >
                 Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4 rounded-2xl border-2 border-neutral-800 bg-neutral-900 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-sky-300">
+              <Film className="h-5 w-5" aria-hidden="true" />
+              <h2 className="text-lg font-bold text-neutral-50">
+                Vídeos del Piloto (Modo Avión / Offline)
+              </h2>
+            </div>
+            <p className="text-sm text-neutral-300">
+              Los vídeos técnicos no bloquean la instalación PWA: se cachean bajo demanda y
+              cuentan siempre con respaldo inmediato del esquema SVG sin conexión.
+            </p>
+          </div>
+          <span className="rounded-full border border-neutral-700 bg-neutral-950 px-3 py-1 text-xs font-bold text-amber-300">
+            {readyPilotVideos.length}/{EXERCISE_VIDEO_MANIFEST.length} clips listos
+          </span>
+        </div>
+
+        {readyPilotVideos.length === 0 ? (
+          <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3.5 text-xs leading-relaxed text-neutral-300">
+            Reproductor híbrido en 2 fases (3 s por paso → ritmo real 1×) y caché local
+            preparados para los {EXERCISE_VIDEO_MANIFEST.length} ejercicios del piloto con
+            Google Flow. Mientras se incorporan los clips renderizados en{' '}
+            <code className="font-mono text-amber-300">public/videos/pilot/</code>, toda la
+            app opera con las guías de precisión y el motor SVG en modo 2 fases.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-950/70 px-3.5 py-2.5 text-xs text-neutral-200">
+              <span>
+                Guardados en caché offline:{' '}
+                <strong className="text-emerald-300">
+                  {videoCacheStatus?.cachedCount ?? 0} / {readyPilotVideos.length}
+                </strong>
+              </span>
+              <span className="text-neutral-400">
+                Peso estimado:{' '}
+                {((videoCacheStatus?.totalEstimatedKb ?? 0) / 1024).toFixed(1)} MB
+              </span>
+            </div>
+
+            {videoDownloadProgress && (
+              <p role="status" className="text-xs font-semibold text-amber-300">
+                Descargando para modo avión: {videoDownloadProgress.completed} /{' '}
+                {videoDownloadProgress.total}…
+              </p>
+            )}
+
+            {videoCacheMessage && (
+              <p role="status" className="text-xs font-medium text-emerald-300">
+                {videoCacheMessage}
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                disabled={videoDownloadProgress !== null}
+                onClick={() => void handleDownloadPilotVideos()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-neutral-950 hover:bg-amber-300 disabled:opacity-50"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Descargar vídeos del piloto offline
+              </button>
+              <button
+                type="button"
+                disabled={
+                  videoDownloadProgress !== null ||
+                  (videoCacheStatus?.cachedCount ?? 0) === 0
+                }
+                onClick={() => void handleClearPilotVideos()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-950 px-4 py-2 text-sm font-semibold text-neutral-200 hover:border-rose-400 disabled:opacity-40"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                Vaciar caché de vídeos
               </button>
             </div>
           </div>

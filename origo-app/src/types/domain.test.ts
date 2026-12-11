@@ -33,9 +33,10 @@ describe('ORIGO (RAÍZ) — Contrato de Dominio PRD v1.4 (Etapa 0)', () => {
     expect(TRAINING_LEVELS).toEqual([0, 1, 2, 3])
   })
 
-  it('define los 10 tipos de equipamiento ancestral permitidos', () => {
+  it('define los 11 tipos de equipamiento ancestral permitidos (incluyendo Esterilla / Suelo técnico)', () => {
     expect(EQUIPMENT_TYPES).toEqual([
       'none',
+      'training_mat',
       'pullup_bar',
       'sled',
       'rings',

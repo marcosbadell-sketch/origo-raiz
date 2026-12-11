@@ -101,8 +101,11 @@ describe('ORIGO (RAÍZ) — Filtro Biológico de Admisión del Catálogo (PRD v1
     expect(reverseTable?.steps.join(' ')).not.toMatch(/brazo izquierdo se extiende/i)
   })
 
-  it('cumple la convención OQ3 de equipamiento y cubre los 10 EquipmentType (>= 3 ejercicios por tipo)', () => {
-    const equipmentCounts = new Map<EquipmentType, number>(
+  it('cumple la convención OQ3 de equipamiento y cubre los 11 EquipmentType (>= 3 ejercicios por tipo requerido y >= 20 recomendados con training_mat)', () => {
+    const requiredCounts = new Map<EquipmentType, number>(
+      EQUIPMENT_TYPES.map((eq) => [eq, 0]),
+    )
+    const optionalCounts = new Map<EquipmentType, number>(
       EQUIPMENT_TYPES.map((eq) => [eq, 0]),
     )
 
@@ -114,20 +117,29 @@ describe('ORIGO (RAÍZ) — Filtro Biológico de Admisión del Catálogo (PRD v1
       expect(exercise.optional_equipment).not.toContain('none')
 
       for (const opt of exercise.optional_equipment) {
+        expect(EQUIPMENT_TYPES).toContain(opt)
         expect(exercise.required_equipment).not.toContain(opt)
+        optionalCounts.set(opt, (optionalCounts.get(opt) ?? 0) + 1)
       }
 
       for (const req of exercise.required_equipment) {
         expect(EQUIPMENT_TYPES).toContain(req)
-        equipmentCounts.set(req, (equipmentCounts.get(req) ?? 0) + 1)
+        requiredCounts.set(req, (requiredCounts.get(req) ?? 0) + 1)
       }
     }
 
     for (const eq of EQUIPMENT_TYPES) {
-      expect(
-        equipmentCounts.get(eq) ?? 0,
-        `EquipmentType "${eq}" debe aparecer en >= 3 ejercicios`,
-      ).toBeGreaterThanOrEqual(3)
+      if (eq === 'training_mat') {
+        expect(
+          optionalCounts.get('training_mat') ?? 0,
+          'EquipmentType "training_mat" debe recomendarse en >= 20 ejercicios de suelo',
+        ).toBeGreaterThanOrEqual(20)
+      } else {
+        expect(
+          requiredCounts.get(eq) ?? 0,
+          `EquipmentType "${eq}" debe aparecer en >= 3 ejercicios requeridos`,
+        ).toBeGreaterThanOrEqual(3)
+      }
     }
   })
 

@@ -289,6 +289,26 @@ export function SessionPlanView({
           </div>
         </details>
 
+        {!isHibernation &&
+          !plan.available_equipment.includes('training_mat') &&
+          plan.blocks.some((b) =>
+            getExerciseById(b.exercise_id)?.optional_equipment.includes(
+              'training_mat',
+            ),
+          ) && (
+            <div className="rounded-xl border border-sky-500/40 bg-sky-950/20 p-3 text-xs text-sky-100">
+              <div className="flex items-center gap-1.5 font-bold text-sky-300">
+                <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Superficie recomendada: Esterilla / Suelo técnico
+              </div>
+              <p className="mt-1 leading-relaxed text-neutral-200">
+                Esta sesión incluye ejercicios en suelo o con apoyo de rodillas/antebrazos.
+                Conviene usar una esterilla, suelo técnico o superficie blanda (césped/alfombra);
+                puedes añadir &laquo;Esterilla / Suelo técnico&raquo; en tu perfil de Equipamiento.
+              </p>
+            </div>
+          )}
+
         {plan.adaptations_summary.length > 0 && (
           <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-3 text-xs text-neutral-200">
             <div className="flex items-center gap-1.5 font-bold text-amber-300">
@@ -444,6 +464,14 @@ export function SessionPlanView({
                                         aria-hidden="true"
                                       />
                                       {EQUIPMENT_LABELS[eq]}
+                                    </span>
+                                  ))}
+                                  {exercise.optional_equipment.map((eq) => (
+                                    <span
+                                      key={`opt-${eq}`}
+                                      className="inline-flex items-center gap-1 rounded-md border border-sky-500/35 bg-sky-950/25 px-2 py-0.5 text-[11px] font-medium text-sky-200"
+                                    >
+                                      Recomendado: {EQUIPMENT_LABELS[eq]}
                                     </span>
                                   ))}
                                 </div>

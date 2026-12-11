@@ -598,7 +598,7 @@ export const BASE_EQUIPMENT_FLOW_EXERCISES: readonly Exercise[] = [
       'Secuencia maestra del desarrollo motor humano: pasar de tumbado a de pie y regresar al suelo conectando ojo, hombro, núcleo y cadera.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -636,7 +636,7 @@ export const BASE_EQUIPMENT_FLOW_EXERCISES: readonly Exercise[] = [
       'Rotación interna y externa profunda de ambas caderas con extensión activa de glúteo sin impacto articular.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -673,7 +673,7 @@ export const BASE_EQUIPMENT_FLOW_EXERCISES: readonly Exercise[] = [
       'Fuerza integrada de empuje en rango bajo, apertura extrema de cadera y torsión torácica pegada al suelo.',
     primary_pattern: 'locomotion',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 3,

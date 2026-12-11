@@ -74,7 +74,8 @@ export function filterExercises(
 
     if (
       state.equipment !== 'all' &&
-      !exercise.required_equipment.includes(state.equipment)
+      !exercise.required_equipment.includes(state.equipment) &&
+      !exercise.optional_equipment.includes(state.equipment)
     ) {
       return false
     }

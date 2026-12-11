@@ -61,6 +61,7 @@ export function LibraryPage({ activeProfile }: LibraryPageProps) {
   const equipmentConflictsWithProfile =
     filters.onlyActiveProfile &&
     filters.equipment !== 'all' &&
+    filters.equipment !== 'training_mat' &&
     !activeProfile.available_equipment.includes(filters.equipment)
 
   const currentModalExercise =

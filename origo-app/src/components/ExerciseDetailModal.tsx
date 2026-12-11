@@ -378,7 +378,9 @@ export function ExerciseDetailModal({
               </div>
               {exercise.optional_equipment.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-xs font-semibold text-neutral-400">Opcional:</p>
+                  <p className="text-xs font-semibold text-sky-300">
+                    Recomendado / Opcional:
+                  </p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {exercise.optional_equipment.map((eq) => (
                       <span

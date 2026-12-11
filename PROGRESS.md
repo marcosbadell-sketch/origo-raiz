@@ -170,3 +170,19 @@
   - `exerciseGuides.test.ts` (cobertura estricta `113/113`, cero duplicados/huérfanos, paridad `step_summaries`, longitudes mínimas/máximas y seguridad ante claves de prototipo) + `ExerciseDetailModal.test.tsx` + `ExerciseAnimationIntegration.test.tsx`.
   - `npx tsc --noEmit`, `npm run typecheck`, `npm run lint -- --deny-warnings` (`0 warnings, 0 errors` en 82 archivos), `npx vitest run` (`21 suites, 131 tests`) y `npm run build` validado en `/`, `/origo-raiz/` y `./` (PWA 15 entradas precacheadas).
 - [ ] **Siguiente fase (`Plan Maestro v1.1` — Fase 2)**: Piloto controlado de 15 vídeos con Google Flow (Veo) + reproductor híbrido offline-first (`0.5×/1×`, Cache Storage y respaldo SVG automático).
+
+---
+
+## Plan Maestro `v1.1` — Fase 2 (Parte A): Equipamiento `training_mat`, Reproductor Híbrido en 2 Fases, Caché Offline y Kit Google Flow ✅ COMPLETADA (11/12/2026)
+
+### Entregables completados (Referencia: `Plan Maestro v1.1 (Rev.2) - ORIGO (RAÍZ).docx`, rama `feat/v1.1-video-pilot`)
+- [x] **11.º equipamiento `training_mat` (*Esterilla / Suelo técnico*, Opción 2 aprobada)** en `src/types/domain.ts`, `ARCHITECTURE.md`, `src/components/libraryMeta.ts`, `src/data/defaultProfiles.ts`, `src/components/libraryFilters.ts`, los 59 ejercicios de suelo en `src/data/catalog/*.ts`, `ExerciseDetailModal.tsx` y aviso automático de superficie en `SessionPlanView.tsx` (100 % retrocompatible con `OrigoDatabase version(1)` y `schema_version: 1`).
+- [x] **Reproductor híbrido en 2 Fases (Opción C) y corrección de cadencia de pasos (`origo-app/src/data/exerciseVideoManifest.ts`, `origo-app/src/components/ExerciseVisualGuide.tsx`)**:
+  - Manifiesto tipado con los 15 ejercicios del piloto, rutas relativas compatibles con `/`, `/origo-raiz/` y `./`, presupuesto total `<= 15 MB` y `step_cue_times_sec` con paridad 1-a-1 frente a `execution_steps`.
+  - Modo **2 fases (3 s + 1×)** en la ficha (`Fase 1 · Pausa paso 3 s` con barra de progreso → `Fase 2 · Ritmo real 1×`), selector `2 fases / 1× / 0.5×`, arranque directo en `1×` en el Cronómetro en vivo, cadencia legible de `3 s` en Biblioteca/Previews (eliminando el parpadeo rápido de 0,4 s) y degradación silenciosa automática al motor SVG ante fallo o sin conexión.
+- [x] **Caché offline de vídeos (`origo-app/vite.config.ts`, `src/utils/videoOfflineCache.ts`, `src/pages/EquipmentBackupPage.tsx`)**:
+  - Vídeos excluidos del precaché inicial PWA; `runtimeCaching` Workbox `CacheFirst` con `rangeRequests: true` (`origo-exercise-videos-v1`) + gestor UI para descargar o vaciar la caché local de vídeos para modo avión.
+- [x] **Kit de producción Google Flow (`docs/google-flow-pilot/`)**:
+  - Hojas de referencia maestras del **Atleta ORIGO** (`references/atleta-origo-master-sheet.jpg` y `references/atleta-origo-pullup-bar-ref.jpg`), guía con los 15 prompts biomecánicos listos (`prompts-15-piloto.md`) y pipeline local `ffmpeg` (`process-pilot-videos.ps1`).
+- [x] **Verificaciones en verde**: `npx tsc --noEmit`, `npm run typecheck`, `npm run lint -- --deny-warnings` (`0 warnings, 0 errors` en 86 archivos), `npx vitest run` (`23 suites, 137 tests`) y `npm run build` validado en `/`, `/origo-raiz/` y `./` (PWA 15 entradas precacheadas).
+- [ ] **Pendiente de producción externa (Gate 2A → Gate 2B)**: generar los 15 clips en Google Flow con el kit entregado, ejecutar `process-pilot-videos.ps1`, activar `status: 'ready'` en `exerciseVideoManifest.ts`, validar en móvil (online + modo avión) y cerrar Release oficial `v1.1.0`.

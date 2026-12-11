@@ -100,7 +100,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Potencia balística de empuje en cadena anterior completa integrando manos, hombros, pecho, núcleo y glúteos.',
     primary_pattern: 'push',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 3,
@@ -140,7 +140,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Empuje ondulado bajo rango completo que conecta hombros, columna torácica, cadera y cadena posterior en un solo flujo.',
     primary_pattern: 'push',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 2,
       shoulders: 2,
@@ -181,7 +181,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Potencia metabólica y reacción explosiva suelo-pie protegiendo articulaciones al evitar el salto vertical innecesario.',
     primary_pattern: 'locomotion',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 2,
@@ -300,7 +300,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Locomoción cuadrúpeda contralateral que coordina cintura escapular, core rotacional, cadera y cadena posterior.',
     primary_pattern: 'locomotion',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -339,7 +339,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Potencia de flexores de cadera, núcleo anti-extensión y soporte escapular en cadena cerrada a alta velocidad.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -378,7 +378,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Cierre integrado de toda la cadena anterior (hombros, tronco y flexores de cadera) con control excéntrico lumbar.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -461,7 +461,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Reprogramación neuromuscular profunda del tronco, conexión ojo-brazo-columna y torsión abdominal pura sin impulsos compensatorios.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -498,7 +498,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Centrado articular de caderas y hombros, lubricación capsular y mantenimiento de columna neutra sincronizada con respiración nasal.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -536,7 +536,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Estabilidad contralateral de columna neutra, coordinación cruzada y fuerza integrada de hombros, núcleo y cuádriceps.',
     primary_pattern: 'locomotion',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -614,7 +614,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Extensión cervicotorácica primaria del bebé, estabilización escapular y respiración diafragmática contra el suelo sin carga en muñecas ni piernas.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -692,7 +692,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Locomoción felina en rango extremo que integra apertura de flexores de cadera, estiramiento activo de isquiotibiales y empuje unipodal.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 1,
@@ -769,7 +769,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Flujo 3D de suelo que une apertura completa de cadena anterior, rotación de hombros y locomoción cuadrúpeda controlada.',
     primary_pattern: 'locomotion',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -812,7 +812,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Descompresión espinal vértebra a vértebra y activación del sistema parasimpático mediante cadencia respiratoria 4–6.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -884,7 +884,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Elongación profunda de flexores de cadera y cadena anterior manteniendo pelvis neutra y columna larga.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -956,7 +956,7 @@ export const BASE_CORE_EXERCISES: readonly Exercise[] = [
       'Descarga profunda del sistema nervioso simpático, descompresión lumbar y apertura axilar mediante respiración nasal 4–8.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 1,

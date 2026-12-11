@@ -41,6 +41,7 @@ export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
 
 export const EQUIPMENT_LABELS: Record<EquipmentType, string> = {
   none: 'Sin equipamiento',
+  training_mat: 'Esterilla / Suelo técnico',
   pullup_bar: 'Barra de dominadas',
   sled: 'Trineo / Carro',
   rings: 'Anillas',

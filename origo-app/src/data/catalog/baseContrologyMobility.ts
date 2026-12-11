@@ -19,7 +19,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Articulación segmentada vértebra a vértebra de toda la columna, elasticidad de cadena posterior e integración escapular y de núcleo en cadena cerrada.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -58,7 +58,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Descompresión lumbar segmentada, activación integrada de pie, isquiotibiales, glúteos y estabilidad pélvica sin impacto.',
     primary_pattern: 'hinge',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 1,
@@ -96,7 +96,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Extensión torácica fluida conectada con glúteos, cadena posterior, escápulas y cuello largo sin pinzamiento lumbar.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -134,7 +134,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Fortalecimiento global de toda la cadena posterior cruzada (glúteo, dorsal ancho y erectores espinales) con cero carga sobre muñecas ni rodillas.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -172,7 +172,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Rotación torácica con elongación axial integrada con flexibilidad activa de cadena posterior y respiración intercostal profunda.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -210,7 +210,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Conexión e integración de toda la línea fascial lateral (pie, cadera, oblicuos, serrato, hombro y brazo en elongación) bajo control global.',
     primary_pattern: 'core',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -290,7 +290,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Rotación externa profunda de cadera, liberación de piramidal y glúteo medio con contracción activa y descompresión lumbar.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 1,
@@ -328,7 +328,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Apertura profunda de cápsula de cadera, aductores y suelo pélvico en cadena bilateral simétrica sin carga en muñecas.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 1,
@@ -365,7 +365,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Elongación profunda de recto femoral, psoas y cadena fascial anterior para proteger rodillas y zona lumbar tras horas sentado.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 1,
@@ -403,7 +403,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Rotación torácica limpia, apertura de pectoral y hombro anterior con descompresión dorsal sin carga articular.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -438,7 +438,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Flexión completa de hombros por encima de la cabeza, apertura de dorsal ancho y extensión suave de columna torácica.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -512,7 +512,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Dorsiflexión profunda de tobillo, elasticidad de sóleo y tendón de Aquiles y acondicionamiento progresivo del tendón rotuliano en rango completo.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -550,7 +550,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Movilidad escapular, apertura de espalda media y romboides y rotación cervicotorácica suave en descarga.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 1,
@@ -585,7 +585,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Estiramiento integral de la cadena espiral anterior abriendo pectoral, hombro, oblicuos, psoas y torsión lumbar controlada.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,
@@ -658,7 +658,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Flexibilidad del arco plantar, tibial anterior, flexión plantar de tobillo y tolerancia articular a la flexión completa de rodilla.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -696,7 +696,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Apertura activa de ingles, aductores y cadera profunda entrenando el control muscular en el rango final con espalda larga.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: [],
+    optional_equipment: ['training_mat'],
     involved_zones: {
       neck: 0,
       shoulders: 0,
@@ -733,7 +733,7 @@ export const BASE_CONTROLOGY_MOBILITY_EXERCISES: readonly Exercise[] = [
       'Expansión completa de toda la cadena anterior del cuerpo integrando antebrazos, deltoides anterior, pecho, abdomen y flexores de cadera.',
     primary_pattern: 'mobility',
     required_equipment: ['none'],
-    optional_equipment: ['parallettes'],
+    optional_equipment: ['parallettes', 'training_mat'],
     involved_zones: {
       neck: 1,
       shoulders: 2,

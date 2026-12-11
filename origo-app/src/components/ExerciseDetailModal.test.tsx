@@ -2,9 +2,11 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getExerciseExecutionGuide } from '../data/exerciseGuides'
+import { getExerciseVideoSpec } from '../data/exerciseVideoManifest'
 import { getExerciseById } from '../data/exercises'
 import { ExerciseCard } from './ExerciseCard'
 import { ExerciseDetailModal } from './ExerciseDetailModal'
+import { ExerciseVisualGuide } from './ExerciseVisualGuide'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true
@@ -73,6 +75,10 @@ describe('ExerciseDetailModal y ExerciseCard con Guías de Precisión 113/113 (F
     expect(text).toContain(guide.common_mistakes[0].correction)
     expect(text).toContain('Cuándo parar')
     expect(text).toContain(guide.stop_signal)
+    expect(text).toContain('Esterilla / Suelo técnico')
+    expect(text).toContain('2 fases (3 s + 1×)')
+    expect(text).toContain('Ritmo real (1×)')
+    expect(text).toContain('Lento (0.5×)')
 
     // Los botones del visor visual usan los nuevos pasos resumidos (1/N..N/N) y eliminan los antiguos 1/4
     const stepGroup = container.querySelector(
@@ -144,5 +150,33 @@ describe('ExerciseDetailModal y ExerciseCard con Guías de Precisión 113/113 (F
     const text = cardDom.textContent ?? ''
     expect(text).toContain(`1/${guide.execution_steps.length} · ${guide.step_summaries[0]}`)
     expect(text).not.toContain('1/4 ·')
+  })
+
+  it('renderiza <video> híbrido en modo 2 fases y degrada automáticamente a SVG ante error de carga offline', () => {
+    const exercise = getExerciseById('dns-hard-rolling')!
+    const readyAsset = {
+      ...getExerciseVideoSpec('dns-hard-rolling')!,
+      status: 'ready' as const,
+    }
+
+    const dom = mountComponent(
+      <ExerciseVisualGuide
+        exercise={exercise}
+        variant="full"
+        videoAssetOverride={readyAsset}
+      />,
+    )
+
+    const videoEl = dom.querySelector<HTMLVideoElement>('video[data-video-exercise="dns-hard-rolling"]')
+    expect(videoEl).not.toBeNull()
+    expect(dom.textContent ?? '').toContain('Esquema SVG')
+    expect(dom.textContent ?? '').toContain('Fase 1 · Pausa paso (3 s)')
+
+    // Al disparar error de carga en <video> (p. ej. sin conexión y no cacheado), cae al SVG sin romper la vista
+    act(() => {
+      videoEl?.dispatchEvent(new Event('error'))
+    })
+    expect(dom.querySelector('video')).toBeNull()
+    expect(dom.querySelector('svg[data-scene-id]')).not.toBeNull()
   })
 })

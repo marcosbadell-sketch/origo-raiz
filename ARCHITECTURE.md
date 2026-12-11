@@ -62,8 +62,8 @@ Toda sesión activa (Niveles 1, 2 y 3) se ensambla siempre en un flujo continuo 
 - **Regla de gobernanza:** Prohibido modificar las reglas del motor de lesiones sin aprobación expresa del Program Manager.
 
 ### 3.7 Inventario de Equipamiento Ancestral (`UserEquipmentProfile`)
-- **10 tipos permitidos (`EquipmentType`):** `none`, `pullup_bar`, `sled`, `rings`, `rope`, `clubbell`, `odd_object`, `wooden_staff`, `parallettes`, `hill_or_stairs`.
-- **Orden de filtrado obligatorio:** El motor `workoutGenerator` filtra primero el catálogo según el perfil activo del día (`available_equipment`) **antes** de aplicar el semáforo corporal de lesiones/agujetas, sustituyendo con fluidez hacia `none` cuando un elemento no esté disponible.
+- **11 tipos permitidos (`EquipmentType`):** `none`, `training_mat` (*Esterilla / Suelo técnico*, equipamiento recomendado en `optional_equipment` para ejercicios de suelo/rodillas sin bloquear entrenamientos al aire libre — Opción 2 aprobada en v1.1), `pullup_bar`, `sled`, `rings`, `rope`, `clubbell`, `odd_object`, `wooden_staff`, `parallettes`, `hill_or_stairs`.
+- **Orden de filtrado obligatorio:** El motor `workoutGenerator` filtra primero el catálogo según el perfil activo del día (`available_equipment`) **antes** de aplicar el semáforo corporal de lesiones/agujetas, sustituyendo con fluidez hacia `none` cuando un elemento requerido no esté disponible. Cuando la sesión incluye bloques de suelo con `training_mat` recomendado y el perfil activo no lo marca, la UI muestra un aviso claro de superficie/esterilla.
 
 ### 3.8 Mandato Obligatorio del Catálogo (Sección 4.10 — Etapa 1)
 - Partiendo de los **70 ejercicios base** del PRD v1.4, el catálogo de producción deberá incorporar al menos **35+ ejercicios adicionales** hasta superar estrictamente los **100 ejercicios totales** (objetivo **105–120**).
