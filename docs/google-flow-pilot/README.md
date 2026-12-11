@@ -1,0 +1,48 @@
+# Piloto Google Flow (Veo) — Estructura Trazable ORIGO (RAÍZ) v1.1
+
+Esta carpeta concentra de forma ordenada y trazable todos los ingredientes visuales (Opción 1), fotogramas iniciales por postura (Opción 2), prompts biomecánicos y descargas raw para los **15 ejercicios del piloto**.
+
+## 1. Estructura de carpetas
+
+```text
+docs/google-flow-pilot/
+├── README.md                          # Este índice de estado y trazabilidad
+├── prompts-15-piloto.md               # Compendio maestro de los 15 prompts
+├── process-pilot-videos.ps1           # Pipeline local ffmpeg -> origo-app/public/videos/pilot/
+├── references/
+│   ├── character/
+│   │   ├── atleta-origo-master-sheet.jpg       # Hoja 3 vistas (referencia de diseño)
+│   │   └── atleta-origo-single-standing.jpg    # Ingrediente limpio de 1 sola figura (Opción 1)
+│   └── equipment/
+│       ├── studio-mat-lateral-90.jpg           # Esterilla vacía perfil 90° (Opción 1)
+│       ├── studio-mat-three-quarter.jpg        # Esterilla vacía plano 3/4 (Opción 1)
+│       ├── studio-mat-frontal.jpg              # Esterilla vacía frontal (Opción 1)
+│       └── studio-pullup-bar-mat.jpg           # Barra de dominadas + esterilla (Opción 1)
+└── exercises/
+    ├── 01-dns-hard-rolling/
+    │   ├── README.md                  # Metadatos y checklist biomecánico Gate 2A
+    │   ├── prompt.txt                 # Prompt listo para copiar/pegar
+    │   ├── start-frame.jpg            # Fotograma inicial exacto (Opción 2)
+    │   └── raw/                       # Descarga sin comprimir de Google Flow
+    └── ... (hasta 15-leon-pullups-passive-hang/)
+```
+
+## 2. Estado de activos del Piloto (15 ejercicios)
+
+| # | Carpeta | Ingrediente Equipo | `start-frame.jpg` (Opción 2) | Vídeo raw | Integrado en app |
+| :-: | :--- | :--- | :---: | :---: | :---: |
+| 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
+| 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
+| 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
+| 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
+| 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
+| 06 | `exercises/06-contrology-standing-rolldown/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 07 | `exercises/07-contrology-shoulder-bridge/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 08 | `exercises/08-contrology-swan-dive/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 09 | `exercises/09-primal-predator-uncoil/` | `studio-mat-three-quarter.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 10 | `exercises/10-primal-crab-to-panther/` | `studio-mat-three-quarter.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 11 | `exercises/11-primal-spine-wave/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 12 | `exercises/12-mob-cossack-squat-flow/` | `studio-mat-frontal.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 13 | `exercises/13-elastic-adumu-jumps/` | `studio-mat-three-quarter.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 14 | `exercises/14-leon-hindu-pushups/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
+| 15 | `exercises/15-leon-pullups-passive-hang/` | `studio-pullup-bar-mat.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |

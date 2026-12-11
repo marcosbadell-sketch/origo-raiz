@@ -31,32 +31,35 @@ if (-not $ffmpeg) {
 New-Item -ItemType Directory -Force -Path $RawDir | Out-Null
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-$PilotIds = @(
-  'dns-hard-rolling',
-  'dns-leopard-crawl',
-  'dns-quadruped-rocking',
-  'dns-naked-turkish-getup',
-  'dns-shin-box-flow',
-  'contrology-standing-rolldown',
-  'contrology-shoulder-bridge',
-  'contrology-swan-dive',
-  'primal-predator-uncoil',
-  'primal-crab-to-panther',
-  'primal-spine-wave',
-  'mob-cossack-squat-flow',
-  'elastic-adumu-jumps',
-  'leon-hindu-pushups',
-  'leon-pullups-passive-hang'
+$PilotEntries = @(
+  @{ Num = '01'; Id = 'dns-hard-rolling' },
+  @{ Num = '02'; Id = 'dns-leopard-crawl' },
+  @{ Num = '03'; Id = 'dns-quadruped-rocking' },
+  @{ Num = '04'; Id = 'dns-naked-turkish-getup' },
+  @{ Num = '05'; Id = 'dns-shin-box-flow' },
+  @{ Num = '06'; Id = 'contrology-standing-rolldown' },
+  @{ Num = '07'; Id = 'contrology-shoulder-bridge' },
+  @{ Num = '08'; Id = 'contrology-swan-dive' },
+  @{ Num = '09'; Id = 'primal-predator-uncoil' },
+  @{ Num = '10'; Id = 'primal-crab-to-panther' },
+  @{ Num = '11'; Id = 'primal-spine-wave' },
+  @{ Num = '12'; Id = 'mob-cossack-squat-flow' },
+  @{ Num = '13'; Id = 'elastic-adumu-jumps' },
+  @{ Num = '14'; Id = 'leon-hindu-pushups' },
+  @{ Num = '15'; Id = 'leon-pullups-passive-hang' }
 )
 
 $processed = 0
 $totalMp4Bytes = 0
 $warnings = @()
 
-foreach ($id in $PilotIds) {
-  $src = Join-Path $RawDir "$id.mp4"
-  if (-not (Test-Path $src)) {
-    Write-Host "[PENDIENTE] $id.mp4 no encontrado en $RawDir" -ForegroundColor DarkYellow
+foreach ($entry in $PilotEntries) {
+  $id = $entry.Id
+  $folderRaw = Join-Path $PSScriptRoot "exercises\$($entry.Num)-$id\raw\$id.mp4"
+  $flatRaw = Join-Path $RawDir "$id.mp4"
+  $src = if (Test-Path $folderRaw) { $folderRaw } elseif (Test-Path $flatRaw) { $flatRaw } else { $null }
+  if (-not $src) {
+    Write-Host "[PENDIENTE] $($entry.Num)-$id -> coloca $id.mp4 en exercises\$($entry.Num)-$id\raw\" -ForegroundColor DarkYellow
     continue
   }
 
@@ -96,7 +99,7 @@ foreach ($id in $PilotIds) {
 
 $totalMb = [math]::Round($totalMp4Bytes / 1MB, 2)
 Write-Host ""
-Write-Host "Resumen: $processed / $($PilotIds.Count) clips procesados en $OutDir (Total MP4: $totalMb MB)." -ForegroundColor Cyan
+Write-Host "Resumen: $processed / $($PilotEntries.Count) clips procesados en $OutDir (Total MP4: $totalMb MB)." -ForegroundColor Cyan
 
 if ($warnings.Count -gt 0) {
   Write-Host "Avisos de presupuesto:" -ForegroundColor Yellow
