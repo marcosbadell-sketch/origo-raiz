@@ -17,6 +17,7 @@ import {
   type InterpolatedSceneFrame,
   type SceneEnvironmentCues,
 } from '../data/exerciseAnimation'
+import { getExerciseExecutionGuide } from '../data/exerciseGuides'
 import {
   resolveExerciseVisualSpec,
   type ExerciseVisualScene,
@@ -111,27 +112,70 @@ function useDocumentVisible(): boolean {
   return visible
 }
 
+interface VisualStepEntry {
+  index: number
+  summary: string
+  detail: string
+  role: CycleKeyframeStage['role']
+  mappedStageIndex: CycleStageIndex
+}
+
+function mapGuideStepToCycleStage(
+  stepIndex: number,
+  totalSteps: number,
+): CycleStageIndex {
+  if (stepIndex <= 0 || totalSteps <= 1) {
+    return 0
+  }
+  if (stepIndex >= totalSteps - 1) {
+    return 3
+  }
+  const ratio = stepIndex / (totalSteps - 1)
+  if (ratio < 0.45) {
+    return 1
+  }
+  if (ratio < 0.8) {
+    return 2
+  }
+  return 3
+}
+
+function roleForStageIndex(
+  stageIndex: CycleStageIndex,
+): CycleKeyframeStage['role'] {
+  switch (stageIndex) {
+    case 0:
+      return 'start'
+    case 1:
+      return 'transition'
+    case 2:
+      return 'peak'
+    case 3:
+      return 'return'
+  }
+}
+
 function CycleStagePills({
-  stages,
-  activeStageIndex,
+  steps,
+  activeStepIndex,
   compact = false,
 }: {
-  stages: readonly CycleKeyframeStage[]
-  activeStageIndex: CycleStageIndex
+  steps: readonly VisualStepEntry[]
+  activeStepIndex: number
   compact?: boolean
 }) {
   return (
     <div
       aria-hidden="true"
-      className={`flex items-center gap-1 ${compact ? 'w-full' : 'w-24'}`}
+      className={`flex items-center gap-1 ${compact ? 'w-full' : 'w-28'}`}
     >
-      {stages.map((stage) => {
-        const active = stage.index === activeStageIndex
+      {steps.map((step) => {
+        const active = step.index === activeStepIndex
         return (
           <span
-            key={stage.index}
+            key={step.index}
             className={`h-1 flex-1 rounded-full transition-colors ${
-              active ? STAGE_DOT_CLASSES[stage.role] : 'bg-neutral-800'
+              active ? STAGE_DOT_CLASSES[step.role] : 'bg-neutral-800'
             }`}
           />
         )
@@ -1028,7 +1072,7 @@ function SceneSvgCanvas({
   )
 }
 
-type PlaybackMode = 'loop' | CycleStageIndex
+type PlaybackMode = 'loop' | number
 
 export function ExerciseVisualGuide({
   exercise,
@@ -1038,6 +1082,7 @@ export function ExerciseVisualGuide({
 }: ExerciseVisualGuideProps) {
   const resolved = resolveExerciseVisualSpec(exercise)
   const { scene } = resolved
+  const executionGuide = getExerciseExecutionGuide(exercise.id)
   const laterality = resolveExerciseLaterality(exercise)
   const technique = resolveExerciseTechniqueBrief(exercise, scene)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -1131,9 +1176,17 @@ export function ExerciseVisualGuide({
     }
   }, [shouldAnimate, scene.id, exercise.id])
 
-  const explicitStageIndex: CycleStageIndex | undefined =
+  const guideTotalSteps = executionGuide?.execution_steps.length ?? CYCLE_STAGE_COUNT
+  const clampedManualStep =
     activeMode !== 'loop'
-      ? activeMode
+      ? Math.max(0, Math.min(guideTotalSteps - 1, activeMode))
+      : undefined
+
+  const explicitStageIndex: CycleStageIndex | undefined =
+    clampedManualStep !== undefined
+      ? executionGuide
+        ? mapGuideStepToCycleStage(clampedManualStep, guideTotalSteps)
+        : (clampedManualStep as CycleStageIndex)
       : prefersReducedMotion
         ? 0
         : undefined
@@ -1151,22 +1204,57 @@ export function ExerciseVisualGuide({
       ? 'playing'
       : 'paused'
 
-  const stageStepNumber = sampled.activeStageIndex + 1
+  const displaySteps: readonly VisualStepEntry[] = executionGuide
+    ? executionGuide.execution_steps.map((detail, index) => {
+        const mappedStageIndex = mapGuideStepToCycleStage(
+          index,
+          executionGuide.execution_steps.length,
+        )
+        return {
+          index,
+          summary: executionGuide.step_summaries[index] ?? `Paso ${index + 1}`,
+          detail,
+          role: roleForStageIndex(mappedStageIndex),
+          mappedStageIndex,
+        }
+      })
+    : sampled.stages.map((stage) => ({
+        index: stage.index,
+        summary: stage.label,
+        detail: stage.cue,
+        role: stage.role,
+        mappedStageIndex: stage.index,
+      }))
+
+  const totalDisplaySteps = displaySteps.length
+  const activeStepIndex =
+    clampedManualStep !== undefined
+      ? clampedManualStep
+      : prefersReducedMotion
+        ? 0
+        : executionGuide
+          ? Math.min(
+              totalDisplaySteps - 1,
+              Math.floor(sampled.cyclePhase * totalDisplaySteps),
+            )
+          : sampled.activeStageIndex
+
+  const activeStep = displaySteps[activeStepIndex] ?? displaySteps[0]
+  const displayStepNumber = activeStepIndex + 1
 
   const handleTogglePlay = () => {
     if (prefersReducedMotion) {
-      const nextStage = ((sampled.activeStageIndex + 1) %
-        CYCLE_STAGE_COUNT) as CycleStageIndex
+      const nextStep = (activeStepIndex + 1) % totalDisplaySteps
       setPlaybackState({
         exerciseId: exercise.id,
-        mode: nextStage,
+        mode: nextStep,
       })
       return
     }
     if (activeMode === 'loop') {
       setPlaybackState({
         exerciseId: exercise.id,
-        mode: sampled.activeStageIndex,
+        mode: activeStepIndex,
       })
     } else {
       setPlaybackState({
@@ -1192,16 +1280,16 @@ export function ExerciseVisualGuide({
             compact
             showFrameStroke={false}
             svgClassName="block h-24 w-36 sm:h-[104px] sm:w-40"
-            label={`Animación del movimiento de ${exercise.name} (${laterality.shortLabel}) — Paso ${stageStepNumber}/${CYCLE_STAGE_COUNT}: ${sampled.activeStage.label}`}
+            label={`Animación del movimiento de ${exercise.name} (${laterality.shortLabel}) — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
           />
         </div>
         <CycleStagePills
-          stages={sampled.stages}
-          activeStageIndex={sampled.activeStageIndex}
+          steps={displaySteps}
+          activeStepIndex={activeStepIndex}
           compact
         />
         <p className="truncate text-[10px] font-semibold text-neutral-200">
-          {stageStepNumber}/{CYCLE_STAGE_COUNT} · {sampled.activeStage.label}
+          {displayStepNumber}/{totalDisplaySteps} · {activeStep.summary}
         </p>
         <p className="truncate text-[9.5px] text-neutral-400">
           {technique.romStandard}
@@ -1239,7 +1327,7 @@ export function ExerciseVisualGuide({
           compact={false}
           showFrameStroke={false}
           svgClassName="block h-32 w-48 sm:h-36 sm:w-56"
-          label={`Animación en vivo de ${exercise.name} (${laterality.shortLabel}) — Paso ${stageStepNumber}/${CYCLE_STAGE_COUNT}: ${sampled.activeStage.label}`}
+          label={`Animación en vivo de ${exercise.name} (${laterality.shortLabel}) — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
         />
         <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
           <LateralityLegend leadSide={sampled.leadSide} />
@@ -1248,15 +1336,15 @@ export function ExerciseVisualGuide({
           </span>
         </div>
         <CycleStagePills
-          stages={sampled.stages}
-          activeStageIndex={sampled.activeStageIndex}
+          steps={displaySteps}
+          activeStepIndex={activeStepIndex}
         />
         <div className="max-w-[260px] space-y-0.5 text-center">
           <p className="text-xs font-bold text-neutral-100">
-            {stageStepNumber}/{CYCLE_STAGE_COUNT} · {sampled.activeStage.label}
+            {displayStepNumber}/{totalDisplaySteps} · {activeStep.summary}
           </p>
           <p className="line-clamp-2 text-[11px] leading-snug text-neutral-400">
-            {sampled.activeStage.cue}
+            {activeStep.detail}
           </p>
           <p className="text-[10px] font-semibold text-emerald-300/90">
             {technique.romStandard}
@@ -1281,19 +1369,19 @@ export function ExerciseVisualGuide({
           compact
           showFrameStroke={false}
           svgClassName="block h-20 w-32 shrink-0"
-          label={`Animación visual offline de ${exercise.name} (${laterality.shortLabel}) — ${sampled.activeStage.label}`}
+          label={`Animación visual offline de ${exercise.name} (${laterality.shortLabel}) — ${activeStep.summary}`}
         />
         <div className="min-w-0 flex-1 space-y-1">
           <p className="line-clamp-1 text-xs font-semibold leading-snug text-neutral-200">
             {scene.title}
           </p>
           <CycleStagePills
-            stages={sampled.stages}
-            activeStageIndex={sampled.activeStageIndex}
+            steps={displaySteps}
+            activeStepIndex={activeStepIndex}
             compact
           />
           <p className="truncate text-[11px] font-medium text-neutral-300">
-            {stageStepNumber}/{CYCLE_STAGE_COUNT} · {sampled.activeStage.label}
+            {displayStepNumber}/{totalDisplaySteps} · {activeStep.summary}
           </p>
           <p className="truncate text-[10px] text-neutral-400">
             {laterality.shortLabel}
@@ -1351,13 +1439,13 @@ export function ExerciseVisualGuide({
             animationState={animationState}
             compact={false}
             svgClassName="block h-44 w-full max-w-[272px] sm:w-64"
-            label={`${scene.title} (${laterality.shortLabel}) — Paso ${stageStepNumber}/${CYCLE_STAGE_COUNT}: ${sampled.activeStage.label}`}
+            label={`${scene.title} (${laterality.shortLabel}) — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
           />
           <div className="flex flex-wrap items-center justify-center gap-3">
             <LateralityLegend leadSide={sampled.leadSide} detailed />
             <CycleStagePills
-              stages={sampled.stages}
-              activeStageIndex={sampled.activeStageIndex}
+              steps={displaySteps}
+              activeStepIndex={activeStepIndex}
             />
           </div>
         </div>
@@ -1365,40 +1453,40 @@ export function ExerciseVisualGuide({
         <div className="flex flex-1 flex-col justify-between gap-3">
           <div
             role="group"
-            aria-label="Fases del ciclo del movimiento"
+            aria-label="Pasos resumidos del movimiento"
             className="grid grid-cols-2 gap-1.5"
           >
-            {sampled.stages.map((stage) => {
-              const active = stage.index === sampled.activeStageIndex
+            {displaySteps.map((step) => {
+              const active = step.index === activeStepIndex
               return (
                 <button
-                  key={stage.index}
+                  key={step.index}
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
                     setPlaybackState({
                       exerciseId: exercise.id,
-                      mode: stage.index,
+                      mode: step.index,
                     })
                   }}
                   className={`min-h-11 rounded-xl border px-2.5 py-1.5 text-left text-xs font-bold transition-colors ${
                     active
-                      ? STAGE_BUTTON_ACTIVE_CLASSES[stage.role]
+                      ? STAGE_BUTTON_ACTIVE_CLASSES[step.role]
                       : 'border-neutral-800 bg-neutral-950/70 text-neutral-300 hover:border-neutral-600'
                   }`}
                 >
                   <span className="block text-[10px] font-semibold uppercase opacity-75">
-                    Paso {stage.index + 1}/{CYCLE_STAGE_COUNT}
+                    Paso {step.index + 1}/{totalDisplaySteps}
                   </span>
-                  <span className="line-clamp-1">{stage.label}</span>
+                  <span className="line-clamp-1">{step.summary}</span>
                 </button>
               )
             })}
           </div>
 
           <div className="space-y-1.5 text-xs">
-            <p className="font-semibold text-neutral-100">
-              {sampled.activeStage.cue}
+            <p className="font-semibold leading-snug text-neutral-100">
+              {activeStep.detail}
             </p>
             <div
               data-technique-brief="true"
@@ -1418,7 +1506,9 @@ export function ExerciseVisualGuide({
               </p>
             </div>
             <p className="text-neutral-300">{laterality.repRule}</p>
-            <p className="text-neutral-400">{scene.breath_cue}</p>
+            {!executionGuide && (
+              <p className="text-neutral-400">{scene.breath_cue}</p>
+            )}
           </div>
 
           {primaryLoadedZones.length > 0 && (

@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   BookOpen,
   Check,
+  Compass,
   Copy,
   Dumbbell,
   ExternalLink,
@@ -19,6 +20,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { getExerciseExecutionGuide } from '../data/exerciseGuides'
 import { getExerciseById } from '../data/exercises'
 import type { DbActionResult } from '../db/database'
 import {
@@ -1056,6 +1058,9 @@ export function HuntTimerOverlay({
   const currentItem = state.items[state.current_index]
   const currentBlock = currentItem.planned_block
   const currentExercise = getExerciseById(currentBlock.exercise_id)
+  const currentGuide = currentExercise
+    ? getExerciseExecutionGuide(currentExercise.id)
+    : undefined
   const substitutedFrom = currentBlock.substituted_from_id
     ? getExerciseById(currentBlock.substituted_from_id)
     : undefined
@@ -1958,6 +1963,20 @@ export function HuntTimerOverlay({
               )}
             </div>
 
+            {/* Posición inicial rápida en espera o pausa */}
+            {currentGuide &&
+              (state.status === 'ready' || state.status === 'paused') && (
+                <div className="rounded-2xl border border-sky-500/40 bg-sky-950/20 px-4 py-3 text-xs">
+                  <div className="flex items-center gap-1.5 font-black text-sky-300">
+                    <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Posición inicial
+                  </div>
+                  <p className="mt-1 leading-relaxed text-neutral-100">
+                    {currentGuide.starting_position}
+                  </p>
+                </div>
+              )}
+
             {/* Criterio de parada */}
             <div className="rounded-2xl border border-amber-500/40 bg-amber-950/25 px-4 py-3 text-xs">
               <div className="flex items-center gap-1.5 font-black text-amber-300">
@@ -1965,7 +1984,7 @@ export function HuntTimerOverlay({
                 Criterio de parada: {stopping.title}
               </div>
               <p className="mt-1 leading-relaxed text-neutral-200">
-                {stopping.guidance}
+                {currentGuide?.stop_signal ?? stopping.guidance}
               </p>
             </div>
 
@@ -2008,7 +2027,7 @@ export function HuntTimerOverlay({
                   className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-bold text-amber-300 hover:border-amber-400"
                 >
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  Ver pasos
+                  {currentGuide ? 'Ver guía paso a paso' : 'Ver pasos'}
                 </button>
               )}
 

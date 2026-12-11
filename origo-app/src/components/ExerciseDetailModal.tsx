@@ -1,14 +1,19 @@
 import {
+  AlertCircle,
   ArrowLeft,
   Check,
+  CheckCircle2,
   Clock,
+  Compass,
   Copy,
   Dumbbell,
   ExternalLink,
   ShieldAlert,
+  Wind,
   X,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { getExerciseExecutionGuide } from '../data/exerciseGuides'
 import { getExerciseById } from '../data/exercises'
 import { BODY_ZONES, type BodyZone, type Exercise } from '../types/domain'
 import { ExerciseVisualGuide } from './ExerciseVisualGuide'
@@ -82,6 +87,7 @@ export function ExerciseDetailModal({
   }, [exercise.id])
 
   const stopping = STOPPING_CRITERION_LABELS[exercise.stopping_criterion]
+  const executionGuide = getExerciseExecutionGuide(exercise.id)
   const regressionExercise = exercise.regression_id
     ? getExerciseById(exercise.regression_id)
     : undefined
@@ -174,47 +180,185 @@ export function ExerciseDetailModal({
         >
           <ExerciseVisualGuide exercise={exercise} variant="full" />
 
-          {exercise.global_purpose && (
-            <section className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                Propósito global (cuerpo como un todo)
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-neutral-200">
-                {exercise.global_purpose}
-              </p>
-            </section>
-          )}
+          {executionGuide ? (
+            <>
+              <section className="rounded-2xl border-2 border-sky-500/40 bg-sky-950/20 p-4">
+                <div className="flex items-center gap-2 text-sky-300">
+                  <Compass className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <h3 className="text-sm font-bold uppercase tracking-wide">
+                    Posición inicial exacta
+                  </h3>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-neutral-100">
+                  {executionGuide.starting_position}
+                </p>
+              </section>
 
-          <section className="rounded-2xl border-2 border-amber-500/40 bg-amber-950/20 p-4">
-            <div className="flex items-center gap-2 text-amber-300">
-              <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <h3 className="text-sm font-bold uppercase tracking-wide">
-                Criterio de parada: {stopping.title}
-              </h3>
-            </div>
-            <p className="mt-1.5 text-sm leading-relaxed text-neutral-200">
-              {stopping.guidance}
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-300">
-              Ejecución paso a paso
-            </h3>
-            <ol className="space-y-2.5">
-              {exercise.steps.map((step, index) => (
-                <li
-                  key={`${exercise.id}-step-${index}`}
-                  className="flex gap-3 rounded-xl border border-neutral-800 bg-neutral-900 p-3.5"
-                >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-black text-neutral-950">
-                    {index + 1}
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-200">
+                    Ejecución paso a paso
+                  </h3>
+                  <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+                    {executionGuide.execution_steps.length} pasos · Guía de precisión
                   </span>
-                  <p className="text-sm leading-relaxed text-neutral-100">{step}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
+                </div>
+                <ol className="space-y-2.5">
+                  {executionGuide.execution_steps.map((step, index) => (
+                    <li
+                      key={`${exercise.id}-guide-step-${index}`}
+                      className="flex gap-3 rounded-xl border border-neutral-800 bg-neutral-900 p-3.5"
+                    >
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-black text-neutral-950">
+                        {index + 1}
+                      </span>
+                      <div className="space-y-0.5">
+                        {executionGuide.step_summaries[index] && (
+                          <p className="text-xs font-bold uppercase tracking-wide text-amber-300">
+                            {executionGuide.step_summaries[index]}
+                          </p>
+                        )}
+                        <p className="text-sm leading-relaxed text-neutral-100">
+                          {step}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-4">
+                  <div className="flex items-center gap-2 text-sky-300">
+                    <Wind className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <h3 className="text-xs font-bold uppercase tracking-wider">
+                      Respiración y ritmo
+                    </h3>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-200">
+                    {executionGuide.breathing_and_tempo}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-emerald-500/35 bg-emerald-950/20 p-4">
+                  <div className="flex items-center gap-2 text-emerald-300">
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <h3 className="text-xs font-bold uppercase tracking-wider">
+                      Qué debes sentir
+                    </h3>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-100">
+                    {executionGuide.target_sensation}
+                  </p>
+                </div>
+              </section>
+
+              <section className="space-y-2.5">
+                <div className="flex items-center gap-2 text-rose-300">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <h3 className="text-sm font-bold uppercase tracking-wider">
+                    Errores frecuentes a evitar
+                  </h3>
+                </div>
+                <ul className="space-y-2.5">
+                  {executionGuide.common_mistakes.map((mistake, index) => (
+                    <li
+                      key={`${exercise.id}-mistake-${index}`}
+                      className="space-y-1.5 rounded-xl border border-rose-500/30 bg-rose-950/15 p-3.5"
+                    >
+                      <p className="text-sm font-semibold leading-snug text-rose-200">
+                        Evita: {mistake.error}
+                      </p>
+                      <p className="flex items-start gap-1.5 text-sm leading-relaxed text-emerald-200">
+                        <Check
+                          className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          <strong className="font-bold text-emerald-300">
+                            Haz esto:
+                          </strong>{' '}
+                          {mistake.correction}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="rounded-2xl border-2 border-amber-500/40 bg-amber-950/20 p-4">
+                <div className="flex items-center gap-2 text-amber-300">
+                  <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <h3 className="text-sm font-bold uppercase tracking-wide">
+                    Cuándo parar · {stopping.title}
+                  </h3>
+                </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-neutral-100">
+                  {executionGuide.stop_signal}
+                </p>
+              </section>
+
+              {exercise.global_purpose && (
+                <section className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                    Propósito global (cuerpo como un todo)
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-neutral-200">
+                    {exercise.global_purpose}
+                  </p>
+                </section>
+              )}
+            </>
+          ) : (
+            <>
+              {exercise.global_purpose && (
+                <section className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                    Propósito global (cuerpo como un todo)
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-neutral-200">
+                    {exercise.global_purpose}
+                  </p>
+                </section>
+              )}
+
+              <section className="rounded-2xl border-2 border-amber-500/40 bg-amber-950/20 p-4">
+                <div className="flex items-center gap-2 text-amber-300">
+                  <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <h3 className="text-sm font-bold uppercase tracking-wide">
+                    Criterio de parada: {stopping.title}
+                  </h3>
+                </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-neutral-200">
+                  {stopping.guidance}
+                </p>
+              </section>
+
+              <section className="space-y-3">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-300">
+                  Ejecución paso a paso
+                </h3>
+                <ol className="space-y-2.5">
+                  {exercise.steps.map((step, index) => (
+                    <li
+                      key={`${exercise.id}-step-${index}`}
+                      className="flex gap-3 rounded-xl border border-neutral-800 bg-neutral-900 p-3.5"
+                    >
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-black text-neutral-950">
+                        {index + 1}
+                      </span>
+                      <p className="text-sm leading-relaxed text-neutral-100">
+                        {step}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </>
+          )}
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4">

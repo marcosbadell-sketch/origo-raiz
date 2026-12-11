@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cloneDefaultEquipmentProfiles } from '../data/defaultProfiles'
+import { getExerciseExecutionGuide } from '../data/exerciseGuides'
 import { EXERCISES, getExerciseById } from '../data/exercises'
 import { createHuntSessionState } from '../engine/huntTimer'
 import {
@@ -192,6 +193,7 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     const { rafMock, stepFrame } = installManualRafController()
 
     const clubbellExercise = getExerciseById('equip-clubbell-shield-mill')!
+    const clubbellGuide = getExerciseExecutionGuide('equip-clubbell-shield-mill')!
     const container = mountComponent(
       <ExerciseVisualGuide exercise={clubbellExercise} variant="live" />,
     )
@@ -205,7 +207,10 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     expect(svg?.getAttribute('data-laterality')).toBe('unilateral_switch')
     expect(svg?.getAttribute('data-cycle-stages')).toBe('4')
     expect(svg?.getAttribute('data-cycle-stage')).toBe('1')
-    expect(container.textContent).toContain('1/4 · Posición de orden')
+    expect(container.textContent).toContain(
+      `1/${clubbellGuide.execution_steps.length} · ${clubbellGuide.step_summaries[0]}`,
+    )
+    expect(container.textContent).not.toContain('1/4 ·')
     expect(container.textContent).toContain('Unilateral · Mitad Der / Izq')
     expect(container.textContent).toContain('Der')
     expect(container.textContent).toContain('Izq')
@@ -249,6 +254,7 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     unmountActive()
 
     const splitLunges = getExerciseById('leon-split-lunges')!
+    const splitLungesGuide = getExerciseExecutionGuide('leon-split-lunges')!
     const altRaf = installManualRafController()
     const altContainer = mountComponent(
       <ExerciseVisualGuide exercise={splitLunges} variant="full" />,
@@ -261,8 +267,11 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     expect(altSvg?.querySelector('[data-head-profile="true"]')).not.toBeNull()
     expect(altContainer.textContent).toContain('Alterno Der ↔ Izq')
     expect(altContainer.textContent).toContain('1 rep completa = Der + Izq')
-    expect(altContainer.textContent).toContain('Lado Der ·')
-    expect(altContainer.textContent).toContain('Lado Izq ·')
+    expect(altContainer.textContent).toContain(
+      `Paso 1/${splitLungesGuide.execution_steps.length}`,
+    )
+    expect(altContainer.textContent).toContain(splitLungesGuide.step_summaries[0])
+    expect(altContainer.textContent).not.toContain('Paso 1/4')
     expect(altContainer.textContent).toContain('Der (claro)')
     expect(altContainer.textContent).toContain('Izq (azul)')
     expect(altContainer.textContent).toContain('Mirada / aparato')
@@ -360,7 +369,7 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     expect(reducedSvg?.getAttribute('data-cycle-stage')).toBe('1')
     expect(reducedRaf.rafMock).not.toHaveBeenCalled()
 
-    // En modo reduced-motion se pueden recorrer manualmente los 4 pasos descriptivos
+    // En modo reduced-motion se pueden recorrer manualmente los pasos resumidos de la guía
     const nextStepBtn = Array.from(
       reducedContainer.querySelectorAll('button'),
     ).find((b) => (b.textContent ?? '').includes('Siguiente paso'))
@@ -369,17 +378,20 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
       nextStepBtn!.click()
     })
     expect(reducedSvg?.getAttribute('data-cycle-stage')).toBe('2')
-    expect(reducedContainer.textContent).toContain('Apertura lateral')
+    expect(reducedContainer.textContent).toContain(clubbellGuide.step_summaries[1])
 
-    const stage4Btn = Array.from(
+    const lastStepNum = clubbellGuide.execution_steps.length
+    const lastStageBtn = Array.from(
       reducedContainer.querySelectorAll('button'),
-    ).find((b) => (b.textContent ?? '').includes('Paso 4/4'))
-    expect(stage4Btn).not.toBeNull()
+    ).find((b) => (b.textContent ?? '').includes(`Paso ${lastStepNum}/${lastStepNum}`))
+    expect(lastStageBtn).not.toBeNull()
     act(() => {
-      stage4Btn!.click()
+      lastStageBtn!.click()
     })
     expect(reducedSvg?.getAttribute('data-cycle-stage')).toBe('4')
-    expect(reducedContainer.textContent).toContain('Cierre a orden')
+    expect(reducedContainer.textContent).toContain(
+      clubbellGuide.step_summaries[lastStepNum - 1],
+    )
   })
 
   it('muestra las animaciones SVG en bucle junto a cada ejercicio en SessionPlanView antes de empezar', () => {

@@ -11,7 +11,11 @@ El formato sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/es-ES/1.1.0
 ## [Sin publicar]
 
 ### Añadido
-- *(Pendiente de nuevos cambios en ramas `feat/*` o `fix/*`.)*
+- **Plan Maestro `v1.1` — Fase 1 (Guías Técnicas Paso a Paso 113/113)**:
+  - Nuevo contrato modular de guías técnicas de alta precisión en `origo-app/src/data/exerciseGuides.ts` y `src/data/guides/*.ts` (`baseCoreGuides.ts` 30, `baseEquipmentFlowGuides.ts` 20, `baseContrologyMobilityGuides.ts` 20, `expansionMobilityGuides.ts` 18 y `expansionSafetyAndEquipmentGuides.ts` 25) cubriendo el **100 % de los 113 ejercicios** sin modificar `src/types/domain.ts`, `OrigoDatabase version(1)` ni `schema_version: 1`.
+  - Cada ejercicio dispone ahora de **Posición inicial exacta**, **5–7 pasos atómicos numerados** con sus **resúmenes cortos 1-a-1**, **Respiración y ritmo**, **Qué debes sentir**, **2–3 errores frecuentes con corrección concreta** y **Señal física de parada**.
+  - Renovación completa de `ExerciseDetailModal.tsx`, `HuntTimerOverlay.tsx` (posición inicial en espera/pausa y señal de parada específica del ejercicio) y `ExerciseVisualGuide.tsx` (sustitución total de las antiguas etiquetas genéricas `Paso 1/4` por los nuevos pasos resumidos `1/N..N/N` sincronizados en las vistas `full`, `live`, `preview` y `compact`).
+  - Suite determinista en Vitest (`exerciseGuides.test.ts`, `ExerciseDetailModal.test.tsx` y `ExerciseAnimationIntegration.test.tsx`) garantizando cobertura `113/113` y paridad de resúmenes.
 
 ---
 

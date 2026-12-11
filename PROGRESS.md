@@ -152,3 +152,21 @@
   - `.github/workflows/ci.yml`: ampliado a ramas `feat/**`, `fix/**` y `release/**` además de `main` y Pull Requests, con verificación automática de sincronización de versión entre `package.json` y `package-lock.json`.
   - `.github/pull_request_template.md`: checklist estándar de invariantes biológicos, changelog y checks obligatorios para cada Pull Request.
 - [x] **Publicación oficial en GitHub**: commit `chore(release): v1.0.0` + tag anotado inmutable `v1.0.0` subidos a `origin`, con GitHub Release `v1.0.0` y workflows de CI/Pages/Release verificados en verde.
+
+---
+
+## Plan Maestro `v1.1` — Fase 1: Guías Técnicas Paso a Paso de Precisión (`113/113`, Gate 1B) ✅ COMPLETADA (11/12/2026)
+
+### Entregables completados (Referencia: `Plan Maestro v1.1 - ORIGO (RAÍZ).docx`, rama `feat/v1.1-step-guides`)
+- [x] **Invariantes preservados al 100 %**: `src/types/domain.ts`, `OrigoDatabase version(1)`, `src/db/backup.ts` (`schema_version: 1`), `src/engine/` y el catálogo congelado de 113 ejercicios (`src/data/exercises.ts`, `src/data/catalog/*.ts`) intactos; cero llamadas de red.
+- [x] **Guías técnicas de alta precisión cubriendo `113/113` ejercicios (`origo-app/src/data/exerciseGuides.ts`, `src/data/guides/*.ts`)**:
+  - Contrato puro `ExerciseExecutionGuide` (`starting_position`, `step_summaries` <= 36 caracteres 1-a-1 con 5–7 `execution_steps` atómicos, `breathing_and_tempo`, `target_sensation`, 2–3 `common_mistakes` con `error` + `correction`, y `stop_signal` alineado con `stopping_criterion`).
+  - Cobertura modular completa tras validar **Gate 1A** (Lote 0 de calibración): `baseCoreGuides.ts` (30), `baseEquipmentFlowGuides.ts` (20), `baseContrologyMobilityGuides.ts` (20), `expansionMobilityGuides.ts` (18) y `expansionSafetyAndEquipmentGuides.ts` (25) = **113/113 ejercicios**.
+- [x] **Unificación total de pasos en interfaz y eliminación completa de los antiguos `Paso 1/4`**:
+  - `ExerciseVisualGuide.tsx`: las 4 variantes (`full`, `live`, `preview`, `compact`) muestran ahora exclusivamente los **nuevos pasos resumidos (`1/N..N/N`)** y la instrucción activa sincronizada con el ciclo SVG continuo y con `prefers-reduced-motion`.
+  - `ExerciseDetailModal.tsx`: jerarquía escaneable de 6 bloques (**Posición inicial exacta** → **Ejecución paso a paso** con encabezados sincronizados → **Respiración y ritmo** / **Qué debes sentir** → **Errores frecuentes a evitar** → **Cuándo parar** específico).
+  - `HuntTimerOverlay.tsx`: muestra la posición inicial en espera/pausa, usa la señal de parada concreta del ejercicio y abre la nueva ficha con un toque (**Ver guía paso a paso**).
+- [x] **Pruebas y verificaciones en verde (Gate 1B)**:
+  - `exerciseGuides.test.ts` (cobertura estricta `113/113`, cero duplicados/huérfanos, paridad `step_summaries`, longitudes mínimas/máximas y seguridad ante claves de prototipo) + `ExerciseDetailModal.test.tsx` + `ExerciseAnimationIntegration.test.tsx`.
+  - `npx tsc --noEmit`, `npm run typecheck`, `npm run lint -- --deny-warnings` (`0 warnings, 0 errors` en 82 archivos), `npx vitest run` (`21 suites, 131 tests`) y `npm run build` validado en `/`, `/origo-raiz/` y `./` (PWA 15 entradas precacheadas).
+- [ ] **Siguiente fase (`Plan Maestro v1.1` — Fase 2)**: Piloto controlado de 15 vídeos con Google Flow (Veo) + reproductor híbrido offline-first (`0.5×/1×`, Cache Storage y respaldo SVG automático).
