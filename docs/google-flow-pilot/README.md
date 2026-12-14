@@ -39,11 +39,11 @@ docs/google-flow-pilot/
 
 | # | Carpeta | Ingrediente Equipo | `start-frame.jpg` (Opción 2) | Vídeo raw | Integrado en app |
 | :-: | :--- | :--- | :---: | :---: | :---: |
-| 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ Listo (`+prone-v2-f119`) | ✅ Aprobado v2 2 lados (`19,4 s`, `SSIM 0,9880`) | ✅ Activo (907 KB MP4 · 660 KB WebM) |
-| 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
-| 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
-| 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
-| 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
+| 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (pulgares abajo, en Flow) | ✅ Aprobado v2 2 lados (`19,4 s`, `SSIM 0,9880`) | ✅ Activo (907 KB MP4 · 660 KB WebM) |
+| 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 06 | `exercises/06-contrology-standing-rolldown/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
 | 07 | `exercises/07-contrology-shoulder-bridge/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
 | 08 | `exercises/08-contrology-swan-dive/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
