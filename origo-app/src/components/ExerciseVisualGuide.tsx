@@ -1548,7 +1548,7 @@ export function ExerciseVisualGuide({
                   videoFailed: true,
                 })
               }}
-              className="block h-32 w-56 object-cover sm:h-36 sm:w-64"
+              className="block h-32 w-56 bg-neutral-950 object-contain sm:h-36 sm:w-64"
             >
               {resolvedVideoWebm && (
                 <source src={resolvedVideoWebm} type="video/webm" />
@@ -1767,7 +1767,7 @@ export function ExerciseVisualGuide({
                     videoFailed: true,
                   })
                 }}
-                className="block aspect-video w-full object-cover"
+                className="block aspect-video w-full bg-neutral-950 object-contain"
               >
                 {resolvedVideoWebm && (
                   <source src={resolvedVideoWebm} type="video/webm" />

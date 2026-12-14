@@ -185,4 +185,21 @@
 - [x] **Kit de producción Google Flow (`docs/google-flow-pilot/`)**:
   - Hojas de referencia maestras del **Atleta ORIGO** (`references/atleta-origo-master-sheet.jpg` y `references/atleta-origo-pullup-bar-ref.jpg`), guía con los 15 prompts biomecánicos listos (`prompts-15-piloto.md`) y pipeline local `ffmpeg` (`process-pilot-videos.ps1`).
 - [x] **Verificaciones en verde**: `npx tsc --noEmit`, `npm run typecheck`, `npm run lint -- --deny-warnings` (`0 warnings, 0 errors` en 86 archivos), `npx vitest run` (`23 suites, 137 tests`) y `npm run build` validado en `/`, `/origo-raiz/` y `./` (PWA 15 entradas precacheadas).
-- [ ] **Pendiente de producción externa (Gate 2A → Gate 2B)**: generar los 15 clips en Google Flow con el kit entregado, ejecutar `process-pilot-videos.ps1`, activar `status: 'ready'` en `exerciseVideoManifest.ts`, validar en móvil (online + modo avión) y cerrar Release oficial `v1.1.0`.
+
+---
+
+## Plan Maestro `v1.1` — Fase 2 (Parte B): Producción Piloto Google Flow y Voz Guía (En curso — 14/12/2026)
+
+### Entregables completados (rama `feat/v1.1-video-pilot`)
+- [x] **Opción 1 completada (`11/11` equipamientos en `docs/google-flow-pilot/references/equipment/`)**: referencias visuales aprobadas para esterilla (`lateral-90`, `three-quarter`, `frontal`), barra de dominadas, anillas, palo de madera, paralelas, clubbell, saco/objeto irregular, cuerda de saltar, trineo y cuesta/escaleras exteriores.
+- [x] **Pipeline local FFmpeg instalado y automatizado (`docs/google-flow-pilot/process_pilot_videos.py`)**: FFmpeg 9.0.2 Essentials instalado; exportaciones crudas `raw/*.mp4` excluidas de Git en `.gitignore` manteniendo solo los activos comprimidos ligeros en `origo-app/public/videos/pilot/`.
+- [x] **Vídeo Piloto #01 (`dns-hard-rolling`) generado, auditado, comprimido e integrado (`1/15`)**:
+  - Generado en Google Flow (`ORIGO RAIZ - Piloto v1.1`, `Omni 1.2 Flash`, `10 s`, `16:9`, `720p`, `x1`; coste: `30 puntos`, saldo restante: `1.020 puntos`).
+  - Auditoría biomecánica fotograma a fotograma aprobada (piernas pasivas, mirada + brazo liderando el volteo completo supino → prono → supino, atleta y esterilla coherentes, cámara fija).
+  - Comprimido a `398,2 KB` (`.mp4` H.264 `960×540` `24 fps` `+faststart` sin audio), `297,0 KB` (`.webm` VP9) y `12,3 KB` (`.webp` póster), calibrado con `step_cue_times_sec: [0.9, 2.0, 3.0, 4.1, 6.0, 8.2]` y activado como `status: 'ready'` en `exerciseVideoManifest.ts` (`duration_sec: 10` en los 15 slots piloto).
+  - Ajuste responsive `object-contain` en `ExerciseVisualGuide.tsx` para visualización completa sin recorte de extremidades tanto en apaisado `16:9` como en móvil vertical (*portrait*).
+  - Verificaciones en verde: `npx tsc --noEmit`, `npm run typecheck`, `npm run lint -- --deny-warnings` (`0 warnings, 0 errors`), `npx vitest run` (`23 suites, 137 tests`) y `npm run build` (`precache 15 entries` sin precachear vídeos).
+- [ ] **Pendiente en curso (Gate 2A → Gate 2B)**:
+  - Generar voz guía masculina en español vía **Google AI Studio** (audio separado sincronizado a las pausas de `3 s` de Fase 1 + botón `🔊` opcional).
+  - Completar vídeos `#02`–`#15` uno a uno en Google Flow (`Omni 1.2 Flash`, `10 s`, con control de créditos por clip; `02`–`05` y `15` listos con `start-frame.jpg` ya subido; `06`–`14` pendientes de `start-frame.jpg`).
+  - Validación en móvil (online + modo avión) y cierre de Release oficial `v1.1.0`.

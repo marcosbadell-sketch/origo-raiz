@@ -2,6 +2,11 @@
 *.docx
 ~$*
 
+# Vídeos crudos (sin comprimir) exportados de Google Flow (los clips comprimidos de producción viven en origo-app/public/videos/)
+docs/google-flow-pilot/exercises/*/raw/*.mp4
+docs/google-flow-pilot/exercises/*/raw/*.mov
+docs/google-flow-pilot/exercises/*/raw/*.webm
+
 # Logs
 logs/
 *.log

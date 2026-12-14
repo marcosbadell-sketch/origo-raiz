@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getExerciseExecutionGuide } from '../data/exerciseGuides'
 import { getExerciseVideoSpec } from '../data/exerciseVideoManifest'
 import { getExerciseById } from '../data/exercises'
@@ -13,6 +13,11 @@ import { ExerciseVisualGuide } from './ExerciseVisualGuide'
 
 let activeRoot: Root | null = null
 let activeContainer: HTMLDivElement | null = null
+
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+})
 
 function unmountActive() {
   if (activeRoot) {
@@ -42,6 +47,7 @@ function mountComponent(element: React.ReactElement): HTMLDivElement {
 
 afterEach(() => {
   unmountActive()
+  vi.restoreAllMocks()
 })
 
 describe('ExerciseDetailModal y ExerciseCard con Guías de Precisión 113/113 (Fase 1)', () => {
