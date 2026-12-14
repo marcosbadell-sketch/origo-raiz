@@ -1114,6 +1114,7 @@ export function ExerciseVisualGuide({
   const technique = resolveExerciseTechniqueBrief(exercise, scene)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const prevTwoPhaseRef = useRef<'step_hold' | 'fluid_run' | null>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
   const isPageVisible = useDocumentVisible()
   const [isInView, setIsInView] = useState<boolean>(true)
@@ -1395,7 +1396,13 @@ export function ExerciseVisualGuide({
       return
     }
 
-    if (twoPhaseSnapshot?.phase === 'step_hold') {
+    const currentTwoPhase = twoPhaseSnapshot?.phase ?? null
+    const enteredFluidFromHold =
+      prevTwoPhaseRef.current === 'step_hold' &&
+      currentTwoPhase === 'fluid_run'
+    prevTwoPhaseRef.current = currentTwoPhase
+
+    if (currentTwoPhase === 'step_hold') {
       videoEl.pause()
       if (Math.abs(videoEl.currentTime - targetCueTime) > 0.12) {
         try {
@@ -1405,6 +1412,14 @@ export function ExerciseVisualGuide({
         }
       }
       return
+    }
+
+    if (enteredFluidFromHold) {
+      try {
+        videoEl.currentTime = 0
+      } catch {
+        // Ignorar antes de loadedmetadata
+      }
     }
 
     const desiredRate = activeVideoMode === 'slow_05x' ? 0.5 : 1

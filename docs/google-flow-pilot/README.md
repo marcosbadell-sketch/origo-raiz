@@ -39,7 +39,7 @@ docs/google-flow-pilot/
 
 | # | Carpeta | Ingrediente Equipo | `start-frame.jpg` (Opción 2) | Vídeo raw | Integrado en app |
 | :-: | :--- | :--- | :---: | :---: | :---: |
-| 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ Listo | ✅ Omni 1.2 Flash 10 s (30 pts) | ✅ Activo (398 KB MP4 · 297 KB WebM) |
+| 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ Listo (`+prone-mid`) | ✅ Omni 1.2 Flash 2 lados (`19,3 s`, `SSIM 0,9878`) | ✅ Activo (899 KB MP4 · 655 KB WebM) |
 | 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
 | 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
 | 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
