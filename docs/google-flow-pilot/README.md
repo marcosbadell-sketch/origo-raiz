@@ -44,13 +44,13 @@ docs/google-flow-pilot/
 | 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
-| 06 | `exercises/06-contrology-standing-rolldown/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 07 | `exercises/07-contrology-shoulder-bridge/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 08 | `exercises/08-contrology-swan-dive/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 09 | `exercises/09-primal-predator-uncoil/` | `studio-mat-three-quarter.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 10 | `exercises/10-primal-crab-to-panther/` | `studio-mat-three-quarter.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 11 | `exercises/11-primal-spine-wave/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 12 | `exercises/12-mob-cossack-squat-flow/` | `studio-mat-frontal.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 13 | `exercises/13-elastic-adumu-jumps/` | `studio-mat-three-quarter.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 14 | `exercises/14-leon-hindu-pushups/` | `studio-mat-lateral-90.jpg` | ⏳ Pendiente (cuota imagen) | ⏳ Pendiente | ⏳ Pendiente |
-| 15 | `exercises/15-leon-pullups-passive-hang/` | `studio-pullup-bar-mat.jpg` | ✅ Listo | ⏳ Pendiente | ⏳ Pendiente |
+| 06 | `exercises/06-contrology-standing-rolldown/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 07 | `exercises/07-contrology-shoulder-bridge/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 08 | `exercises/08-contrology-swan-dive/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 09 | `exercises/09-primal-predator-uncoil/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 10 | `exercises/10-primal-crab-to-panther/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 11 | `exercises/11-primal-spine-wave/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 12 | `exercises/12-mob-cossack-squat-flow/` | `studio-mat-frontal.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 13 | `exercises/13-elastic-adumu-jumps/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 14 | `exercises/14-leon-hindu-pushups/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 15 | `exercises/15-leon-pullups-passive-hang/` | `studio-pullup-bar-mat.jpg` | ✅ Tatami ancho + barra (en Flow) | ⏳ Pendiente | ⏳ Pendiente |

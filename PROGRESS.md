@@ -191,7 +191,8 @@
 ## Plan Maestro `v1.1` — Fase 2 (Parte B): Producción Piloto Google Flow y Voz Guía (En curso — 14/12/2026)
 
 ### Entregables completados (rama `feat/v1.1-video-pilot`)
-- [x] **Opción 1 completada (`11/11` equipamientos en `docs/google-flow-pilot/references/equipment/`)**: referencias visuales aprobadas para esterilla (`lateral-90`, `three-quarter`, `frontal`), barra de dominadas, anillas, palo de madera, paralelas, clubbell, saco/objeto irregular, cuerda de saltar, trineo y cuesta/escaleras exteriores.
+- [x] **Opción 1 (`11/11` equipamientos) y Opción 2 (`15/15` `start-frame.jpg` del piloto) 100 % completadas y unificadas sobre el tatami técnico ancho en 2K (15/12/2026)**:
+  - Actualizadas las 8 referencias de equipamiento que tenían esterilla estrecha (`studio-mat-{three-quarter,lateral-90,frontal}`, `clubbell`, `odd-object`, `parallettes`, `rope`, `wooden-staff`) + actualizados `01`–`05` y generados `06`–`14` sobre el mismo tatami técnico ancho (`Nano Banana 3`, 2K, `0 puntos` en Google Flow; saldo intacto: `885 puntos`), auditados manualmente en manos, pulgares, dedos y pies y sincronizados tanto en `docs/google-flow-pilot/` como en la galería de Google Flow.
 - [x] **Pipeline local FFmpeg instalado y automatizado (`docs/google-flow-pilot/process_pilot_videos.py`)**: FFmpeg 9.0.2 Essentials instalado; exportaciones crudas `raw/*.mp4` excluidas de Git en `.gitignore` manteniendo solo los activos comprimidos ligeros en `origo-app/public/videos/pilot/`.
 - [x] **Vídeo Piloto #01 (`dns-hard-rolling`) reconstruido desde cero (v2) con biomecánica DNS/FMS aprobada por el usuario, empalmado al fotograma exacto e integrado (`1/15`)**:
   - **Ida `Supino → Prono` (`5 s`, `Omni 1.2 Flash`, `15 pts`)** con cruce bajo en diagonal por delante del pecho hacia la cadera contraria y disociación segmentada visible + **Retorno `Prono → Supino` (`5 s`, `Inicio = prone-v2-f119.jpg` → `Fin = start-frame.jpg`, `15 pts`)** abriendo pecho y costillas antes de arrastrar cadera y piernas muertas (cero morphing en auditoría `4 fps`, validados ambos por el usuario en Flow; saldo restante en Flow: `885 puntos`).
@@ -201,5 +202,5 @@
   - Verificaciones en verde: `npx tsc --noEmit`, `npm run typecheck`, `npm run lint -- --deny-warnings` (`0 warnings, 0 errors`), `npx vitest run` (`23 suites, 137 tests`) y `npm run build` (`precache 15 entries` sin precachear vídeos).
 - [ ] **Pendiente en curso (Gate 2A → Gate 2B)**:
   - Generar voz guía masculina en español vía **Google AI Studio** (audio separado sincronizado a las pausas de `3 s` de Fase 1 + botón `🔊` opcional).
-  - Completar vídeos `#02`–`#15` uno a uno en Google Flow (`Omni 1.2 Flash`, `10 s`, con control de créditos por clip; `02`–`05` y `15` listos con `start-frame.jpg` ya subido; `06`–`14` pendientes de `start-frame.jpg`).
+  - Completar vídeos `#02`–`#15` uno a uno en Google Flow (`Omni 1.2 Flash`, `10 s`, con control de créditos por clip y auditoría `4 fps`, todos ya con su `start-frame.jpg` 2K sobre tatami ancho subido en la galería de Flow) y, si se desea, rehacer `#01` sobre el nuevo tatami ancho sin deslizamiento lateral.
   - Validación en móvil (online + modo avión) y cierre de Release oficial `v1.1.0`.
