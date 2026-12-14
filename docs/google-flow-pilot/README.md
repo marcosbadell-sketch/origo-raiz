@@ -14,10 +14,18 @@ docs/google-flow-pilot/
 │   │   ├── atleta-origo-master-sheet.jpg       # Hoja 3 vistas (referencia de diseño)
 │   │   └── atleta-origo-single-standing.jpg    # Ingrediente limpio de 1 sola figura (Opción 1)
 │   └── equipment/
-│       ├── studio-mat-lateral-90.jpg           # Esterilla vacía perfil 90° (Opción 1)
-│       ├── studio-mat-three-quarter.jpg        # Esterilla vacía plano 3/4 (Opción 1)
-│       ├── studio-mat-frontal.jpg              # Esterilla vacía frontal (Opción 1)
-│       └── studio-pullup-bar-mat.jpg           # Barra de dominadas + esterilla (Opción 1)
+│       ├── studio-mat-lateral-90.jpg           # Esterilla vacía perfil 90° (`training_mat`)
+│       ├── studio-mat-three-quarter.jpg        # Esterilla vacía plano 3/4 (`training_mat`)
+│       ├── studio-mat-frontal.jpg              # Esterilla vacía frontal (`training_mat`)
+│       ├── studio-pullup-bar-mat.jpg           # Barra de dominadas + esterilla (`pullup_bar`)
+│       ├── studio-rings-mat.jpg                # Anillas de madera + rig + esterilla (`rings`)
+│       ├── studio-wooden-staff-mat.jpg         # Palo de madera + esterilla (`wooden_staff`)
+│       ├── studio-parallettes-mat.jpg          # Paralelas bajas + esterilla (`parallettes`)
+│       ├── studio-clubbell-mat.jpg             # Maza / Clubbell acero mate (`clubbell`)
+│       ├── studio-odd-object-mat.jpg           # Carga irregular / saco cordura (`odd_object`)
+│       ├── studio-rope-mat.jpg                 # Cuerda gruesa trenzada (`rope`)
+│       ├── studio-sled-floor.jpg               # Trineo prowler en pista oscura (`sled`)
+│       └── outdoor-hill-stairs.jpg             # Cuesta y escaleras de piedra (`hill_or_stairs`)
 └── exercises/
     ├── 01-dns-hard-rolling/
     │   ├── README.md                  # Metadatos y checklist biomecánico Gate 2A
