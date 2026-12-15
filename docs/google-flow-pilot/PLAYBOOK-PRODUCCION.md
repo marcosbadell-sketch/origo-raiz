@@ -1,6 +1,7 @@
 # Playbook Operativo de Producción de Vídeos — ORIGO (RAÍZ) v1.1
 
-> Documento compacto de referencia persistente para producir los **15 vídeos del piloto** y su **voz guía** sin perder reglas, aprendizajes ni parámetros tras compactar el historial (`/compact`).
+> **Skill oficial del proyecto (SSOT de producción audiovisual):** [`.agents/skills/origo-exercise-video-production/SKILL.md`](../../.agents/skills/origo-exercise-video-production/SKILL.md) (incluye Biblia 360° del personaje, reglas de libertad espacial, puerta obligatoria **Gate 0 de validación de prompt por el usuario** antes de cualquier generación y script CLI `scripts/audit_clip.py`).
+> Este documento mantiene el resumen vivo de estado y créditos del piloto de 15 vídeos.
 
 ---
 
