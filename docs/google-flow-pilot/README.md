@@ -39,7 +39,7 @@ docs/google-flow-pilot/
 
 | # | Carpeta | Ingrediente Equipo | `start-frame.jpg` (Opción 2) | Vídeo raw | Integrado en app |
 | :-: | :--- | :--- | :---: | :---: | :---: |
-| 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (pulgares abajo, en Flow) | ✅ Aprobado v2 2 lados (`19,4 s`, `SSIM 0,9880`) | ✅ Activo (907 KB MP4 · 660 KB WebM) |
+| 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (pulgares abajo, en Flow) | ✅ Aprobado v3b Tatami ancho 2 lados (`19,4 s`, `PSNR 41,18 dB`) | ✅ Activo (948 KB MP4 · 613 KB WebM) |
 | 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |

@@ -1,14 +1,16 @@
-"""Assemble & compress Video #01 (dns-hard-rolling) — Approved v2 Two-Sided Seamless Master.
+"""Assemble & compress Video #01 (dns-hard-rolling) — Approved v3b Wide-Tatami Two-Sided Master.
 
 Sources (both 1280x720 @ 24 fps, audited frame-by-frame at 4 fps and user-approved):
-  1. raw/dns-hard-rolling-v2-supine-to-prone.mp4 (f0..f118 = 0.000s..4.958s: Right-Arm Supine -> Prone)
-  2. raw/dns-hard-rolling-v2-return-clean.mp4    (f0..f117 = 0.000s..4.917s: Right-Arm Prone -> Supine)
+  1. raw/dns-hard-rolling-v3b-wide-ida.mp4    (f0..f118 = 0.000s..4.958s: Right-Arm Supine -> Prone)
+  2. raw/dns-hard-rolling-v3b-wide-return.mp4 (f0..f117 = 0.000s..4.917s: Right-Arm Prone -> Supine)
 
 Splice verification:
-  - Outgoing f119 vs Return f0: SSIM = 0.9880, PSNR = 42.16 dB -> exact frame-accurate hard cut
-    (trimming outgoing at end_frame=119 avoids duplicating f119/f0; zero crossfade blur needed).
+  - Outgoing f119 vs Return f0: SSIM = 0.9718, PSNR = 41.18 dB (8-frame 24 fps strip visually
+    identical) -> exact frame-accurate hard cut (trimming outgoing at end_frame=119 avoids
+    duplicating f119/f0; zero crossfade blur needed).
   - Side 1 (Right-Arm Lead, 0.00s..9.875s) transitions via a clean 0.35s studio crossfade
-    at offset=9.52s into Side 2 (Left-Arm Lead, horizontal reverse studio angle, 9.52s..19.40s).
+    at offset=9.52s on motionless supine rest (Ida f0 vs Return f119: PSNR = 40.67 dB) into
+    Side 2 (Left-Arm Lead, horizontal reverse studio angle, 9.52s..19.40s).
 """
 
 from __future__ import annotations
@@ -26,22 +28,22 @@ SCRATCH_DIR = pathlib.Path(
     r"C:\Users\marco\.gemini\antigravity\brain\646a8db6-ec04-413f-8c60-14812633365d\scratch"
 )
 
-OUTGOING = RAW_DIR / "dns-hard-rolling-v2-supine-to-prone.mp4"
-RETURN_R = RAW_DIR / "dns-hard-rolling-v2-return-clean.mp4"
-MASTER_RAW = RAW_DIR / "dns-hard-rolling-v2-two-sided-master.mp4"
+OUTGOING = RAW_DIR / "dns-hard-rolling-v3b-wide-ida.mp4"
+RETURN_R = RAW_DIR / "dns-hard-rolling-v3b-wide-return.mp4"
+MASTER_RAW = RAW_DIR / "dns-hard-rolling-v3b-wide-two-sided-master.mp4"
 
 OUT_MP4 = OUT_DIR / "dns-hard-rolling.mp4"
 OUT_WEBM = OUT_DIR / "dns-hard-rolling.webm"
 OUT_WEBP = OUT_DIR / "dns-hard-rolling.webp"
 
 # Calibrated step cues matching baseCoreGuides.ts (6 steps):
-# 1) Mirar y despegar brazo (0.9s)
-# 2) Cruzar en diagonal con ojos (1.5s)
-# 3) Rodar pecho sin empujar (2.5s)
-# 4) Arrastre pasivo de cadera (3.6s)
-# 5) Regreso lento boca arriba (6.9s)
-# 6) Repetir y cambiar de lado (11.5s — Left-Arm Lead!)
-STEP_CUES = [0.9, 1.5, 2.5, 3.6, 6.9, 11.5]
+# 1) Mirar y despegar brazo (1.0s)
+# 2) Cruzar en diagonal con ojos (1.8s)
+# 3) Rodar pecho sin empujar (2.4s)
+# 4) Arrastre pasivo de cadera (3.5s)
+# 5) Regreso lento boca arriba (6.8s)
+# 6) Repetir y cambiar de lado (11.8s — Left-Arm Lead!)
+STEP_CUES = [1.0, 1.8, 2.4, 3.5, 6.8, 11.8]
 
 
 def run(args: list[str]) -> None:
@@ -175,7 +177,7 @@ def main() -> None:
             "1",
             "-frames:v",
             "1",
-            str(SCRATCH_DIR / "audit_01_v2_final_splice_24fps.jpg"),
+            str(SCRATCH_DIR / "audit_01_v3b_final_splice_24fps.jpg"),
         ]
     )
 
@@ -192,7 +194,7 @@ def main() -> None:
             "1",
             "-frames:v",
             "1",
-            str(SCRATCH_DIR / "audit_01_v2_final_master_1fps.jpg"),
+            str(SCRATCH_DIR / "audit_01_v3b_final_master_1fps.jpg"),
         ]
     )
 
@@ -217,7 +219,7 @@ def main() -> None:
             "[out]",
             "-frames:v",
             "1",
-            str(SCRATCH_DIR / "audit_01_v2_final_6cues.jpg"),
+            str(SCRATCH_DIR / "audit_01_v3b_final_6cues.jpg"),
         ]
     )
 

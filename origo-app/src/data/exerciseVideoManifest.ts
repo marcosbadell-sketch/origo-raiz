@@ -69,11 +69,11 @@ export const EXERCISE_VIDEO_MANIFEST: readonly ExerciseVideoAsset[] = [
     webm_path: 'videos/pilot/dns-hard-rolling.webm',
     poster_path: 'videos/pilot/dns-hard-rolling.webp',
     duration_sec: 19.4,
-    step_cue_times_sec: [0.9, 1.5, 2.5, 3.6, 6.9, 11.5],
+    step_cue_times_sec: [1.0, 1.8, 2.4, 3.5, 6.8, 11.8],
     camera_angle: 'three_quarter',
     visible_equipment: ['Esterilla / Suelo técnico'],
     status: 'ready',
-    estimated_size_kb: 923,
+    estimated_size_kb: 966,
   },
   {
     exercise_id: 'dns-leopard-crawl',
