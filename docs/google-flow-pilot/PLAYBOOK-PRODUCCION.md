@@ -50,6 +50,7 @@
   - `.mp4`: `960×540` (`lanczos`), `24 fps`, `libx264 -profile:v main -level 3.1 -crf 24 -preset slow -movflags +faststart -pix_fmt yuv420p -an` (**sin audio embebido**, `<= 1024 KB`).
   - `.webm`: `960×540`, `24 fps`, `libvpx-vp9 -crf 34 -b:v 0 -an`.
   - `.webp`: póster en `t=0,2 s`, `960×540`, `-quality 82`.
+  - Copia espejo obligatoria en la carpeta de cada ejercicio: `docs/google-flow-pilot/exercises/<NN-id>/<id>-final.mp4` (además de `origo-app/public/videos/pilot/<id>.mp4`).
   - Archivos brutos `exercises/*/raw/*.mp4` están ignorados en `.gitignore`.
 - **Integración en ORIGO:**
   - Extraer hoja `3×2` de los timestamps candidatos y calibrar `step_cue_times_sec` (paridad 1-a-1 con `execution_steps`), `duration_sec`, `estimated_size_kb` (`<= 1024`) y `status: 'ready'` en `origo-app/src/data/exerciseVideoManifest.ts`.

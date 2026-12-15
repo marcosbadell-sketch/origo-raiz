@@ -8,7 +8,7 @@
 - **Fotogramas clave (Opción 2):** `start-frame.jpg` (supino 2K tatami ancho, pulgares abajo) + `prone-v3b-wide-f119.jpg` (prono exacto `f119`)
 - **Prompts definitivos aprobados:** `prompt.txt`
 - **Descarga raw de Google Flow (gitignored):** `raw/dns-hard-rolling-v3b-wide-ida.mp4` (`c2596a57…`) + `raw/dns-hard-rolling-v3b-wide-return.mp4` (`8dbcb9f3…`)
-- **Salida comprimida final:** `origo-app/public/videos/pilot/dns-hard-rolling.mp4` (948,0 KB) + `.webm` (613,0 KB) + `.webp` (17,5 KB)
+- **Salida comprimida final:** `origo-app/public/videos/pilot/dns-hard-rolling.mp4` (948,0 KB) + `.webm` (613,0 KB) + `.webp` (17,5 KB) + copia en esta carpeta `dns-hard-rolling-final.mp4`
 
 ## Control Biomecánico Obligatorio (Gate 2A) — ✅ APROBADO v3b Tatami Ancho (15/12/2026)
 - Brazo izquierdo anclado recto por encima de la cabeza apuntando a la izquierda durante toda la ida y el retorno (sin barridos laterales ni empuje).

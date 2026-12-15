@@ -16,6 +16,7 @@ Splice verification:
 from __future__ import annotations
 
 import pathlib
+import shutil
 import subprocess
 
 FFMPEG = pathlib.Path(
@@ -35,6 +36,7 @@ MASTER_RAW = RAW_DIR / "dns-hard-rolling-v3b-wide-two-sided-master.mp4"
 OUT_MP4 = OUT_DIR / "dns-hard-rolling.mp4"
 OUT_WEBM = OUT_DIR / "dns-hard-rolling.webm"
 OUT_WEBP = OUT_DIR / "dns-hard-rolling.webp"
+EXERCISE_FINAL_MP4 = RAW_DIR.parent / "dns-hard-rolling-final.mp4"
 
 # Calibrated step cues matching baseCoreGuides.ts (6 steps):
 # 1) Mirar y despegar brazo (1.0s)
@@ -116,6 +118,9 @@ def main() -> None:
             str(OUT_MP4),
         ]
     )
+
+    # 2b) Mirror final compressed MP4 inside the exercise folder for traceability
+    shutil.copy2(OUT_MP4, EXERCISE_FINAL_MP4)
 
     # 3) Production WebM (960x540, 24fps, VP9, no audio)
     run(
