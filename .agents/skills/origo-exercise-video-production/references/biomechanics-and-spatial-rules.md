@@ -1,59 +1,71 @@
-# Biomecánica Primero y Reglas de Libertad Espacial
+# Biomecánica Primero, Libertad Espacial y Regla General Bilateral (`113+` Ejercicios)
 
-## 1. Manifiesto de Libertad de Movimiento
-1. **El cuerpo manda, el tatami acompaña:** ningún ejercicio de ORIGO se recorta, ralentiza artificialmente ni se encoge para «caber bonito» en el centro de la esterilla.
-2. **Permiso explícito para cruzar bordes y pisar fuera del tatami:**
-   - El atleta puede **empezar en el borde izquierdo extremo** (o incluso con pies fuera del tatami sobre el suelo técnico oscuro del estudio) y **terminar en el borde derecho extremo o saliendo limpiamente del tatami** si la zancada, el gateo, la transición o el rodamiento lo exigen.
-   - Si el tatami limita la amplitud real de una sentadilla cosaca, un gateo de leopardo o una transición cangrejo-pantera, el atleta **usa el tatami y el suelo libre colindante con total naturalidad**.
-3. **Cámara fija en trípode, pero con aire real (*Wide Locked Tripod*):**
-   - Nunca hacer *pan*, *tilt* ni *zoom* en el clip final (rompe la percepción de desplazamiento real y descoloca los pasos).
-   - En su lugar, cuando un ejercicio se desplaza o salta, **abrir el encuadre un 20–35 % más atrás** para que el tatami ocupe ~65–70 % del ancho y exista margen real de suelo a ambos lados y techo suficiente arriba.
-4. **Cero movimiento tímido o «en el sitio»:**
-   - En ejercicios de locomoción (`Leopard Crawl`, `Crab to Panther`, desplazamientos), el centro de masa debe cruzar una **distancia horizontal real claramente visible** (objetivo: **>= 40–65 % del ancho del encuadre**, equivalente a **1,0–1,6 m** reales de avance y/o retroceso).
+> Todos los umbrales numéricos de este documento tienen su fuente única en [standards.json](./standards.json) y son verificados automáticamente por `scripts/audit_clip.py`.
 
----
-
-## 2. Los 6 Arquetipos de Dirección (Guión Base por Tipo de Ejercicio)
-
-Antes de redactar el prompt de cualquier ejercicio, clasifícalo aquí y aplica su guión exacto:
-
-### Arquetipo A — Locomoción y Gateos (`dns-leopard-crawl`, `primal-crab-to-panther`)
-- **Cámara:** perfil 90° o 3/4 en **plano general amplio (*wide locked tripod*)** con suelo oscuro visible a izquierda y derecha del tatami.
-- **Uso del espacio:**
-  - `start-frame.jpg`: atleta colocado en el **extremo izquierdo** (pies muy cerca del borde izquierdo del tatami o incluso apoyados justo fuera en el suelo oscuro, cuerpo orientado a la derecha, ~1,5 m de pista libre delante).
-  - `end-frame.jpg` (`0 pts`, `Nano Banana 3`): atleta desplazado **1,2–1,5 m hacia el extremo derecho** (manos cerca del borde derecho del tatami o saliendo al suelo oscuro derecho, pies en el tercio derecho-central). Verificar con `audit_clip.py compare-keyframes` que el desplazamiento horizontal del cuerpo sea **`>= 35–45 %` del ancho del frame** y el fondo `PSNR >= 34 dB`.
-- **Estructura de vídeo:**
-  - Preferente **`5 s Ida` (`Inicio=Izq → Fin=Der`, `15 pts`) + `5 s Vuelta` (`Inicio=Der → Fin=Izq`, `15 pts`)** = `30 pts` totales, desplazamiento 100 % garantizado, cero riesgo de gateo en el sitio y bucle perfecto `t=0 === t=10`.
-  - Si un ejercicio alterna lados naturalmente en cada paso (`Leopard Crawl`), 1 ida + 1 vuelta ya cubre **ambos lados completos** (mano der.+pie izq. y mano izq.+pie der.).
-- **Control biomecánico clave:** rodillas siempre bajas (~2–4 cm del suelo en Leopard), espalda horizontal como mesa plana, coordinación contralateral real (mano contraria + pie contrario avanzan al unísono), pasos amplios y fluidos sin patinar.
-
-### Arquetipo B — Rodamientos 3D y Levantamientos Unilaterales (`dns-hard-rolling`, `dns-naked-turkish-getup`)
-- **Cámara:** plano 3/4 elevado fijo con pista perpendicular amplia sobre el tatami (el atleta empieza en el tercio trasero o extremo y rueda/avanza libremente hacia el espacio abierto).
-- **Estructura de vídeo:**
-  - **`5 s Ida` (`15 pts`) + `5 s Retorno` (`Inicio = f119 extraído`, `Fin = start-frame`, `15 pts`)** + plano espejo `hflip` con crossfade limpio `0,35 s` en postura neutra de descanso para cubrir **Lado Derecho + Lado Izquierdo** (~19,4 s, `<= 1024 KB`).
-- **Control biomecánico clave:** fijar explícitamente la extremidad de anclaje, usar redacción 100 % positiva en retornos `Prono → Supino` y permitir dar la espalda a cámara en rotaciones 3D reales.
-
-### Arquetipo C — Articulación Espinal y Suelo en el Sitio (`dns-quadruped-rocking`, `contrology-standing-rolldown`, `contrology-shoulder-bridge`, `contrology-swan-dive`, `primal-predator-uncoil`, `primal-spine-wave`, `leon-hindu-pushups`)
-- **Cámara:** perfil lateral puro 90° (o 3/4 suave) con margen generoso arriba y a los lados para extensión completa de cabeza, manos y piernas.
-- **Uso del espacio:** en `Standing Rolldown` o `Predator Uncoil`, empezar pegado al borde trasero del tatami para caminar con las manos hasta la plancha larga a lo ancho de todo el tatami (o salir con las manos más allá si el cuerpo es largo).
-- **Estructura de vídeo:** **1 clip fluido de `10 s` (`30 pts`)** mostrando 1–2 ciclos completos lentos y limpios (ida + pausa de control + retorno). Simétricos: no necesitan `hflip`.
-
-### Arquetipo D — Movilidad Frontal / Lateral Amplia (`dns-shin-box-flow`, `mob-cossack-squat-flow`)
-- **Cámara:** frontal pura o frontal-3/4 en plano general amplio con margen lateral extra.
-- **Uso del espacio:** en `Cossack Squat Flow`, pies bien abiertos (pudiendo apoyar los pies **fuera de los bordes laterales del tatami** sobre el suelo oscuro si la apertura real de cadera lo pide) y desplazamiento profundo izquierda ↔ derecha en el mismo clip.
-- **Estructura de vídeo:** **1 clip de `10 s` (`30 pts`)** mostrando **ambos lados completos** (Derecha → Centro → Izquierda → Centro).
-
-### Arquetipo E — Elásticos y Saltos (`elastic-adumu-jumps`)
-- **Cámara:** 3/4 amplio con **techo libre generoso** (al menos 50 cm por encima de la cabeza en el punto más alto del salto, sin cortar nunca coronilla ni pies).
-- **Estructura de vídeo:** **1 clip de `10 s` (`30 pts`)** mostrando la fase inicial de tensión elástica y 5–6 rebotes verticales altos, silenciosos y continuos sin hundir rodillas.
-
-### Arquetipo F — Barra, Suspensión y Aparatos (`leon-pullups-passive-hang` y futuros `rings`, `sled`, `clubbell`, `rope`, `odd_object`, `wooden_staff`, `parallettes`, `hill_or_stairs`)
-- **Cámara:** 3/4 amplio mostrando **todo el aparato** desde el suelo/tatami hasta por encima de la cabeza en la posición más alta (barbilla claramente sobre la barra).
-- **Estructura de vídeo:** **1 clip de `10 s` (`30 pts`)** combinando repeticiones estrictas limpias + transición controlada a la fase final (ej. cuelgue pasivo descompresivo).
+## 1. Manifiesto Universal de Libertad de Movimiento
+1. **El cuerpo manda, el tatami acompaña:** en los `113+` ejercicios del catálogo ORIGO, la amplitud biomecánica real descrita en `origo-app/src/data/guides/*.ts` manda sobre cualquier preferencia estética de permanecer centrado en la esterilla.
+2. **Libertad explícita sobre tatami ancho y suelo técnico oscuro:**
+   - En cualquier ejercicio con desplazamiento, zancada amplia, rodamiento o transición, el atleta puede **empezar en un borde extremo del tatami (o en el suelo oscuro colindante)** y **terminar en el borde opuesto o salir limpiamente fuera del tatami** si la amplitud natural del gesto lo pide.
+   - Nunca encerrar el movimiento dentro del centro del tatami ni incentivar patinazos (*skidding*) artificiales.
+3. **Cámara fija en trípode con encuadre suficiente (*Wide Locked Tripod*):**
+   - Cero *pan*, *tilt* o *zoom* (`min_border_psnr_db >= 34 dB` a lo largo de todo el clip).
+   - Abrir el encuadre cuanto sea necesario para dar pista real a izquierda/derecha y techo libre suficiente sobre la coronilla en saltos o barras.
+4. **Desplazamiento real cuantificado en locomoción:**
+   - En ejercicios con traslación horizontal del cuerpo (Arquetipo A), el pico de desplazamiento respecto a `t = 0` debe cumplir **`peak_travel_x_pct >= 25 %`** del ancho del encuadre (**`PASS`**); entre **`15 %` y `24,9 %`** es **`WARN`** (revisión estricta en `4 fps`); por debajo de **`15 %`** es **`FAIL_STATIC`** (rechazo inmediato).
 
 ---
 
-## 3. Matriz Rápida de Cobertura de 2 Lados (Piloto 15 Vídeos)
-- **Simétricos (1 clip `10 s`, `30 pts`):** `03, 06, 07, 08, 09, 11, 13, 14, 15`
-- **Alternos / Bilaterales en 1 toma o Ida+Vuelta (`10 s` o `5+5 s`, `30 pts`):** `02 (5+5 s), 05 (10 s), 10 (10 s o 5+5 s), 12 (10 s)`
-- **Unilaterales largos (`5+5 s` + espejo `hflip`, `30 pts`, ~19 s):** `01 (hecho), 04`
+## 2. Regla General de Duración y Repeticiones Bilaterales (`1 × 10 s` vs. `2 × 10 s → 20 s`)
+
+Esta regla se aplica de forma uniforme a **cualquier ejercicio presente o futuro** en `origo-app/src/data/guides/*.ts` (verificable con `audit_clip.py inspect-exercise --exercise-id <id>`):
+
+| Clasificación del ejercicio | Criterio objetivo en la guía (`guides/*.ts`) | Estructura en Flow | Vídeo final | Coste base |
+| :--- | :--- | :---: | :---: | :---: |
+| **Simétrico (1 eje)** | Ambos lados del cuerpo trabajan de forma simultánea/idéntica sin cambio de lado ni dos sentidos independientes | **`1 × 10 s`** (`x1`) | **`10 s`** | **`30 pts`** |
+| **Bilateral (2 lados o 2 sentidos)** | La guía exige repeticiones en **lado derecho e izquierdo** (unilateral, alterno, rotación izq.↔der., zancada/apertura bilateral, extremidad alterna) o **dos recorridos completos** (avance + retroceso) | **`2 × 10 s`** (1 clip por vez, `x1`) | **`20 s`** (unidos en postproducción) | **`60 pts`** (`30 + 30`) |
+
+### Dos Sub-patrones de Construcción Bilateral (`2 × 10 s → 20 s`)
+- **Sub-patrón B1 — Lado Derecho (`Clip 1: 10 s`) + Lado Izquierdo (`Clip 2: 10 s`):**
+  - Para ejercicios unilaterales o alternos por lado (levantamientos, giros en suelo, sentadillas/zancadas laterales, cambios de base 90/90, aperturas torácicas por lado, puentes a una pierna, acarreos asimétricos, mazas/anillas a un brazo).
+  - `Clip 1` ejecuta el **lado derecho completo** con calma y retorno a postura neutra; `Clip 2` ejecuta el **lado izquierdo completo** con la misma claridad.
+- **Sub-patrón B2 — Recorrido de Ida (`Clip 1: 10 s`) + Recorrido de Regreso (`Clip 2: 10 s`):**
+  - Para ejercicios de locomoción/gateo/desplazamiento donde la guía pide encadenar varios pasos adelante (alternando ambos lados en diagonal) y luego invertir el desplazamiento hacia atrás.
+  - `Clip 1` avanza de forma unidireccional de extremo a extremo del encuadre (mostrando con amplitud real los pasos de ambos lados sin prisa de giro); `Clip 2` parte del último fotograma inmóvil (`f239`) de `Clip 1` y retrocede hasta `start-frame.jpg`.
+
+> **Disciplina estricta 1 a 1 en todo bilateral:** primero Gate 0 → generación → auditoría `4 fps` → **Gate 2A** de **Clip 1 (`10 s`, `30 pts`)**. **Solo tras aprobar Clip 1** se redacta Gate 0 y se genera **Clip 2 (`10 s`, `30 pts`)**, se audita y se unen ambos en postproducción en **1 vídeo de `20 s`** (`<= 1024 KB`, sin audio).
+
+---
+
+## 3. Los 6 Arquetipos Universales de Dirección (Cobertura de `113+` Ejercicios y `11` Equipamientos)
+
+Clasificar siempre cada ejercicio en uno de estos 6 arquetipos antes de redactar Gate 0:
+
+### Arquetipo A — Locomoción, Gateos y Acarreos
+- **Patrón:** desplazamiento horizontal continuo del centro de masa (gateos bajos/cuadrúpedos, marchas de oso/lagarto/mono, transiciones con avance, acarreos de carga irregular, empuje/arrastre de trineo o marchas en cuesta).
+- **Cámara y espacio:** perfil lateral 90° o 3/4 amplio en trípode fijo, saliendo cerca de un borde extremo con pista generosa hasta el borde opuesto y permiso explícito para rebasar el tatami sobre el suelo oscuro.
+- **Estructura típica:** `2 × 10 s → 20 s` (Sub-patrón B2 avance/retroceso o B1 por lado) o `1 × 10 s` si es desplazamiento estrictamente simétrico en un sentido; exigir `peak_travel_x_pct >= 25 %`.
+
+### Arquetipo B — Rodamientos 3D y Levantamientos desde Suelo
+- **Patrón:** rotaciones completas del tronco (supino↔prono) o levantamientos progresivos suelo→rodilla→de pie con carga o sin carga.
+- **Cámara y espacio:** plano 3/4 elevado con pista libre perpendicular al cuerpo para rodar/levantarse sin deslizar artificialmente.
+- **Estructura típica:** `2 × 10 s → 20 s` (Sub-patrón B1: Lado Derecho en Clip 1 + Lado Izquierdo en Clip 2; en rotaciones 3D complejas se permite dar la espalda a cámara con rotación continua y redacción 100 % positiva).
+
+### Arquetipo C — Articulación Espinal, Cuadrupedia y Empujes en Suelo
+- **Patrón:** flexión/extensión vertebral, balanceos en cuadrupedia, puentes supinos, ondas espinales, flexiones dinámicas, planchas y trabajo sobre paralelas bajas.
+- **Cámara y espacio:** perfil lateral 90° (o 3/4 suave) con margen holgado para extensión total de brazos, cabeza y piernas (saliendo del tatami si el despliegue a plancha lo requiere).
+- **Estructura típica:** `1 × 10 s` si es simétrico; `2 × 10 s → 20 s` (Sub-patrón B1) si alterna pierna o brazo derecho/izquierdo.
+
+### Arquetipo D — Movilidad Frontal, Rotaciones de Cadera y Zancadas Laterales
+- **Patrón:** cambios de base sentados, sentadillas profundas o laterales, zancadas multidireccionales y aperturas torácicas/de cadera en plano frontal.
+- **Cámara y espacio:** plano frontal puro (0°) o frontal-3/4 amplio con libertad explícita para apoyar los pies fuera de los bordes laterales del tatami sobre el suelo oscuro.
+- **Estructura típica:** `2 × 10 s → 20 s` (Sub-patrón B1: lado derecho completo + lado izquierdo completo) si es bilateral; `1 × 10 s` si es sentadilla/movilidad simétrica.
+
+### Arquetipo E — Elásticos, Pliométricos y Sprints
+- **Patrón:** saltos verticales elásticos, pogos direccionales, saltos horizontales, burpees/sprawls o salidas reactivas.
+- **Cámara y espacio:** plano 3/4 o lateral muy amplio con **techo libre generoso** (>= 50 cm sobre la coronilla en el ápice del salto) y zona de aterrizaje limpia.
+- **Estructura típica:** `1 × 10 s` si es bilateral simultáneo; `2 × 10 s → 20 s` si trabaja pierna/lado de apoyo alterno.
+
+### Arquetipo F — Suspensión, Barra, Anillas y Aparatos Externos
+- **Patrón:** dominadas, cuelgues activos/pasivos, anillas, palo de madera, maza (*clubbell*), cuerda de batalla, carga irregular o escaleras/cuesta.
+- **Cámara y espacio:** 3/4 amplio encuadrando **el aparato completo** desde el suelo/tatami hasta por encima de la cabeza o brazo extendido en el punto más alto del recorrido.
+- **Estructura típica:** `1 × 10 s` en tracciones/empujes simétricos; `2 × 10 s → 20 s` (Sub-patrón B1) en trabajo unilateral de brazo/pierna (p. ej. maza a una mano, cuelgue asistido unilateral, remo/empuje alterno).

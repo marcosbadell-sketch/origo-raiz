@@ -1,22 +1,32 @@
-"""ORIGO (RAÍZ) — Forensic Video Audit, Keyframe Verification & Packaging CLI.
+"""ORIGO (RAÍZ) — Forensic Video Audit, Prompt Validation, Sync Check & Packaging CLI.
 
-Stdlib + local FFmpeg helper for the `origo-exercise-video-production` skill.
-Writes all sheets, overlays, packaged videos, and JSON reports directly to files
-so agent stdout stays concise and token-efficient.
+Reads all canonical thresholds, prompt budgets, and encoding specs directly from
+`../references/standards.json` so the skill docs and this CLI share a single
+source of truth (zero hardcoded threshold drift).
 
 Subcommands:
   - audit             : Extract 2 fps + 4 fps contact sheets, 50/50 ghost overlays
-                        (start vs mid, start vs end), border-stillness PSNR, and
-                        foreground body centroid shift % across the frame.
+                        (start vs peak/mid/end), timeline shift profile every 0.5 s,
+                        border-stillness PSNR, and quantitative locomotion verdict.
   - compare-keyframes : Compare start-frame vs end-frame (50/50 ghost overlay,
-                        border-stillness PSNR, centroid displacement %, and
-                        optional cropped hands/feet inspection strip).
+                        border-stillness PSNR, centroid displacement %).
   - extract-frame     : Extract exact frame index N as max-quality JPEG (-q:v 1).
   - splice-check      : Measure SSIM/PSNR at a two-clip join and render an 8-frame
                         24 fps consecutive seam strip.
-  - package           : Compress production MP4 (<= 1024 KB check), WebM, WebP,
-                        mirror `<id>-final.mp4` into the exercise folder, and
-                        render the Phase-1 cue verification sheet.
+  - package           : Join optional 2 clips (hard_cut or xfade for 2x10s -> 20s,
+                        or optional hflip), compress MP4 (auto-stepping CRF to stay
+                        <= 1024 KB), WebM, WebP, mirror `<id>-final.mp4`, and render
+                        the Phase-1 cue verification sheet.
+  - inspect-exercise  : Exercise-agnostic inspector reading ANY exercise (1..113+)
+                        from `origo-app/src/data/guides/*.ts` & `catalog/*.ts`,
+                        inferring symmetric (1x10s) vs bilateral (2x10s -> 20s),
+                        equipment, and candidate `step_cue_times_sec` skeleton.
+  - check-prompt      : Validate word count (110-180 when Inicio is attached) and
+                        flag excessive negative/freezing phrases in a Gate 0 prompt.
+  - check-sync        : Cross-check consistency across `standards.json`, `SKILL.md`,
+                        `references/*.md` (verifying exercise-agnostic rules),
+                        `PLAYBOOK-PRODUCCION.md` (verifying zero duplicated
+                        technical thresholds), and an optional prompt file.
 """
 
 from __future__ import annotations
@@ -31,9 +41,21 @@ import subprocess
 import sys
 import tempfile
 
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+SKILL_DIR = SCRIPT_DIR.parent
+STANDARDS_PATH = SKILL_DIR / "references" / "standards.json"
+REPO_ROOT = SKILL_DIR.parents[2]
+PLAYBOOK_PATH = REPO_ROOT / "docs" / "google-flow-pilot" / "PLAYBOOK-PRODUCCION.md"
+
 DEFAULT_FFMPEG = pathlib.Path(
     r"C:\Users\marco\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-essentials_build\bin\ffmpeg.exe"
 )
+
+
+def load_standards() -> dict[str, object]:
+    if not STANDARDS_PATH.exists():
+        raise FileNotFoundError(f"Canonical standards file missing: {STANDARDS_PATH}")
+    return json.loads(STANDARDS_PATH.read_text(encoding="utf-8"))
 
 
 def resolve_binaries(ffmpeg_arg: str | None) -> tuple[pathlib.Path, pathlib.Path]:
@@ -95,8 +117,9 @@ def probe_video(ffprobe: pathlib.Path, path: pathlib.Path) -> dict[str, object]:
     }
 
 
-def extract_gray_pgm(ffmpeg: pathlib.Path, src: pathlib.Path, timestamp_sec: float | None, width: int = 320) -> tuple[int, int, bytes]:
-    """Decode one frame (or image) to raw 8-bit grayscale PGM via FFmpeg stdout."""
+def extract_gray_pgm(
+    ffmpeg: pathlib.Path, src: pathlib.Path, timestamp_sec: float | None, width: int = 320
+) -> tuple[int, int, bytes]:
     cmd = [str(ffmpeg), "-v", "error"]
     if timestamp_sec is not None:
         cmd.extend(["-ss", f"{timestamp_sec:.3f}"])
@@ -117,7 +140,6 @@ def extract_gray_pgm(ffmpeg: pathlib.Path, src: pathlib.Path, timestamp_sec: flo
     )
     proc = subprocess.run(cmd, check=True, capture_output=True)
     raw = proc.stdout
-    # Parse binary PGM header (P5\nW H\n255\n)
     idx = 0
     tokens: list[bytes] = []
     while len(tokens) < 4:
@@ -131,7 +153,7 @@ def extract_gray_pgm(ffmpeg: pathlib.Path, src: pathlib.Path, timestamp_sec: flo
         while idx < len(raw) and raw[idx] not in b" \t\r\n":
             idx += 1
         tokens.append(raw[start:idx])
-    idx += 1  # single whitespace byte after maxval
+    idx += 1
     if tokens[0] != b"P5":
         raise ValueError(f"Unexpected PGM magic: {tokens[0]!r}")
     w, h = int(tokens[1]), int(tokens[2])
@@ -142,14 +164,6 @@ def extract_gray_pgm(ffmpeg: pathlib.Path, src: pathlib.Path, timestamp_sec: flo
 
 
 def compute_motion_metrics(w: int, h: int, px_a: bytes, px_b: bytes) -> dict[str, float]:
-    """Compute border-stillness PSNR (camera lock) and foreground motion-shift metrics.
-
-    - Border strip (top 18% + bottom 8% + left 6% + right 6%) measures whether the
-      static tripod studio background stayed locked.
-    - Signed difference in the interior (px_b - px_a) separates where the athlete
-      left (negative brightness delta on dark background) vs arrived (positive
-      brightness delta on dark background), giving horizontal travel % of frame!
-    """
     border_sq_err = 0.0
     border_count = 0
     neg_w_sum = 0.0
@@ -179,8 +193,6 @@ def compute_motion_metrics(w: int, h: int, px_a: bytes, px_b: bytes) -> dict[str
                 adiff = abs(diff)
                 if adiff >= 14:
                     changed_pixels += 1
-                    # Skin/shorts are brighter than the #161618 charcoal studio/slate mat:
-                    # departing pixels drop in luma (diff < 0), arriving pixels rise (diff > 0).
                     if diff < 0:
                         neg_w_sum += adiff
                         neg_x_sum += x * adiff
@@ -255,7 +267,45 @@ def parse_metric(stderr: str, kind: str) -> float | None:
     return None
 
 
+def extract_active_prompt_text(path: pathlib.Path) -> str:
+    lines = [
+        ln.strip()
+        for ln in path.read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
+    return " ".join(lines)
+
+
+def analyze_prompt(text: str, standards: dict[str, object]) -> dict[str, object]:
+    words = re.findall(r"\S+", text.strip())
+    word_count = len(words)
+    w_min = int(standards["prompt_words_with_start_frame_min"])
+    w_max = int(standards["prompt_words_with_start_frame_max"])
+    max_neg = int(standards["prompt_max_negation_hits"])
+
+    neg_matches = re.findall(r"\b(?:zero|never|do not|don't|without|avoid)\b", text, flags=re.IGNORECASE)
+    cramped_matches = re.findall(r"\bshort\s+\d+\s*cm\b|\bin\s+place\b", text, flags=re.IGNORECASE)
+
+    within_budget = w_min <= word_count <= w_max
+    negations_ok = len(neg_matches) <= max_neg
+    no_cramped_cues = len(cramped_matches) == 0
+
+    return {
+        "word_count": word_count,
+        "budget_words": [w_min, w_max],
+        "within_word_budget": within_budget,
+        "negation_count": len(neg_matches),
+        "negation_limit": max_neg,
+        "negations_found": neg_matches,
+        "negations_ok": negations_ok,
+        "cramped_cues_found": cramped_matches,
+        "no_cramped_cues": no_cramped_cues,
+        "passed": within_budget and negations_ok and no_cramped_cues,
+    }
+
+
 def cmd_audit(args: argparse.Namespace) -> None:
+    std = load_standards()
     ffmpeg, ffprobe = resolve_binaries(args.ffmpeg)
     src = pathlib.Path(args.input).resolve()
     out_dir = pathlib.Path(args.out_dir).resolve()
@@ -266,7 +316,6 @@ def cmd_audit(args: argparse.Namespace) -> None:
     dur = float(meta["duration_sec"])
     outputs: dict[str, str] = {}
 
-    # 1) Full 2 fps sheet (up to 10s -> 5x4; longer -> 5x8)
     rows_2fps = 4 if dur <= 10.5 else min(8, math.ceil((dur * 2) / 5))
     sheet_2fps = out_dir / f"{prefix}_2fps.jpg"
     run_cmd(
@@ -288,7 +337,6 @@ def cmd_audit(args: argparse.Namespace) -> None:
     )
     outputs["sheet_2fps"] = str(sheet_2fps)
 
-    # 2) Dense 4 fps sheets in 5-second windows (20 frames = 5x4 per window)
     part_count = max(1, math.ceil((dur - 0.1) / 5.0))
     for i in range(part_count):
         start_s = i * 5.0
@@ -316,28 +364,90 @@ def cmd_audit(args: argparse.Namespace) -> None:
         )
         outputs[f"sheet_4fps_part{i + 1}"] = str(sheet_4fps)
 
-    # 3) Ghost overlays & quantitative motion displacement (start vs mid, start vs end)
     t_start = 0.05
     t_mid = max(0.5, round(dur * 0.5, 2))
     t_end = max(0.5, round(dur - 0.15, 2))
-
-    ghost_mid = out_dir / f"{prefix}_ghost_start_vs_mid.jpg"
-    ghost_end = out_dir / f"{prefix}_ghost_start_vs_end.jpg"
-    make_ghost_overlay(ffmpeg, src, t_start, src, t_mid, ghost_mid)
-    make_ghost_overlay(ffmpeg, src, t_start, src, t_end, ghost_end)
-    outputs["ghost_start_vs_mid"] = str(ghost_mid)
-    outputs["ghost_start_vs_end"] = str(ghost_end)
 
     w, h, px_start = extract_gray_pgm(ffmpeg, src, t_start)
     _, _, px_mid = extract_gray_pgm(ffmpeg, src, t_mid)
     _, _, px_end = extract_gray_pgm(ffmpeg, src, t_end)
 
+    metrics_mid = compute_motion_metrics(w, h, px_start, px_mid)
+    metrics_end = compute_motion_metrics(w, h, px_start, px_end)
+
+    scan_times: list[float] = []
+    t_cur = 0.5
+    while t_cur < dur - 0.15:
+        scan_times.append(round(t_cur, 2))
+        t_cur += 0.5
+    if t_end not in scan_times:
+        scan_times.append(t_end)
+
+    best_peak_t = t_mid
+    best_peak_metrics = metrics_mid
+    min_border_psnr = min(metrics_mid["border_psnr_db"], metrics_end["border_psnr_db"])
+    timeline_shift_profile: list[dict[str, float]] = []
+
+    for ts in scan_times:
+        if abs(ts - t_mid) < 0.02:
+            m = metrics_mid
+        elif abs(ts - t_end) < 0.02:
+            m = metrics_end
+        else:
+            _, _, px_ts = extract_gray_pgm(ffmpeg, src, ts)
+            m = compute_motion_metrics(w, h, px_start, px_ts)
+        min_border_psnr = min(min_border_psnr, m["border_psnr_db"])
+        timeline_shift_profile.append(
+            {
+                "t_sec": ts,
+                "signed_shift_x_pct": m["signed_shift_x_pct"],
+                "abs_shift_x_pct": m["abs_shift_x_pct"],
+                "border_psnr_db": m["border_psnr_db"],
+            }
+        )
+        if m["abs_shift_x_pct"] > best_peak_metrics["abs_shift_x_pct"]:
+            best_peak_t = ts
+            best_peak_metrics = m
+
+    ghost_peak = out_dir / f"{prefix}_ghost_start_vs_peak.jpg"
+    ghost_mid = out_dir / f"{prefix}_ghost_start_vs_mid.jpg"
+    ghost_end = out_dir / f"{prefix}_ghost_start_vs_end.jpg"
+    make_ghost_overlay(ffmpeg, src, t_start, src, best_peak_t, ghost_peak)
+    make_ghost_overlay(ffmpeg, src, t_start, src, t_mid, ghost_mid)
+    make_ghost_overlay(ffmpeg, src, t_start, src, t_end, ghost_end)
+    outputs["ghost_start_vs_peak"] = str(ghost_peak)
+    outputs["ghost_start_vs_mid"] = str(ghost_mid)
+    outputs["ghost_start_vs_end"] = str(ghost_end)
+
+    pass_pct = float(std["locomotion_travel_pass_pct"])
+    warn_pct = float(std["locomotion_travel_warn_pct"])
+    border_min = float(std["border_psnr_min_db"])
+
+    peak_travel = best_peak_metrics["abs_shift_x_pct"]
+    if peak_travel >= pass_pct:
+        locomotion_grade = "PASS"
+    elif peak_travel >= warn_pct:
+        locomotion_grade = "WARN"
+    else:
+        locomotion_grade = "FAIL_STATIC"
+
     report = {
+        "standards_version": std["version"],
         "input": str(src),
         "size_bytes": src.stat().st_size,
         "video": meta,
-        "motion_start_vs_mid": compute_motion_metrics(w, h, px_start, px_mid),
-        "motion_start_vs_end": compute_motion_metrics(w, h, px_start, px_end),
+        "motion_start_vs_mid": metrics_mid,
+        "motion_start_vs_peak": {"t_peak_sec": best_peak_t, **best_peak_metrics},
+        "motion_start_vs_end": metrics_end,
+        "verdict": {
+            "camera_lock_ok": min_border_psnr >= border_min,
+            "min_border_psnr_db": round(min_border_psnr, 2),
+            "t_peak_sec": best_peak_t,
+            "peak_travel_x_pct": peak_travel,
+            "locomotion_grade": locomotion_grade,
+            "return_residual_shift_x_pct": metrics_end["abs_shift_x_pct"],
+        },
+        "timeline_shift_profile": timeline_shift_profile,
         "outputs": outputs,
     }
     report_path = pathlib.Path(args.output).resolve() if args.output else out_dir / f"{prefix}_audit_report.json"
@@ -346,6 +456,7 @@ def cmd_audit(args: argparse.Namespace) -> None:
 
 
 def cmd_compare_keyframes(args: argparse.Namespace) -> None:
+    std = load_standards()
     ffmpeg, _ = resolve_binaries(args.ffmpeg)
     start_img = pathlib.Path(args.start).resolve()
     end_img = pathlib.Path(args.end).resolve()
@@ -383,11 +494,12 @@ def cmd_compare_keyframes(args: argparse.Namespace) -> None:
     metrics = compute_motion_metrics(w, h, px_a, px_b)
 
     report = {
+        "standards_version": std["version"],
         "start": str(start_img),
         "end": str(end_img),
         "metrics": metrics,
-        "camera_lock_ok": metrics["border_psnr_db"] >= 34.0,
-        "locomotion_travel_ok": metrics["abs_shift_x_pct"] >= 20.0,
+        "camera_lock_ok": metrics["border_psnr_db"] >= float(std["border_psnr_min_db"]),
+        "locomotion_travel_ok": metrics["abs_shift_x_pct"] >= float(std["locomotion_travel_pass_pct"]),
         "outputs": {
             "ghost_50_50": str(ghost_jpg),
             "side_by_side": str(side_jpg),
@@ -426,6 +538,7 @@ def cmd_extract_frame(args: argparse.Namespace) -> None:
 
 
 def cmd_splice_check(args: argparse.Namespace) -> None:
+    std = load_standards()
     ffmpeg, _ = resolve_binaries(args.ffmpeg)
     clip_a = pathlib.Path(args.clip_a).resolve()
     clip_b = pathlib.Path(args.clip_b).resolve()
@@ -433,7 +546,6 @@ def cmd_splice_check(args: argparse.Namespace) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     frame_a = args.frame_a
 
-    # 8 consecutive 24 fps seam strip (4 from end of A + 4 from start of B)
     strip_path = out_dir / f"{args.prefix}_splice_24fps.jpg"
     start_a = max(0, frame_a - 4)
     run_cmd(
@@ -500,15 +612,22 @@ def cmd_splice_check(args: argparse.Namespace) -> None:
     )
     ssim_val = parse_metric(ssim_proc.stderr, "ssim")
     psnr_val = parse_metric(psnr_proc.stderr, "psnr")
-    recommend_hard_cut = bool(ssim_val is not None and psnr_val is not None and ssim_val >= 0.97 and psnr_val >= 40.0)
+    ssim_min = float(std["splice_ssim_min"])
+    psnr_min = float(std["splice_psnr_min_db"])
+    micro_xf = float(std["splice_micro_xfade_sec"])
+    recommend_hard_cut = bool(
+        ssim_val is not None and psnr_val is not None and ssim_val >= ssim_min and psnr_val >= psnr_min
+    )
 
     report = {
+        "standards_version": std["version"],
         "clip_a": str(clip_a),
         "clip_b": str(clip_b),
         "frame_a": frame_a,
         "ssim": ssim_val,
         "psnr_db": psnr_val,
-        "recommended_join": "hard_cut" if recommend_hard_cut else "micro_xfade_0.12s",
+        "thresholds": {"ssim_min": ssim_min, "psnr_min_db": psnr_min},
+        "recommended_join": "hard_cut" if recommend_hard_cut else f"micro_xfade_{micro_xf:.2f}s",
         "seam_strip": str(strip_path),
     }
     report_path = pathlib.Path(args.output).resolve() if args.output else out_dir / f"{args.prefix}_splice_report.json"
@@ -517,6 +636,7 @@ def cmd_splice_check(args: argparse.Namespace) -> None:
 
 
 def cmd_package(args: argparse.Namespace) -> None:
+    std = load_standards()
     ffmpeg, ffprobe = resolve_binaries(args.ffmpeg)
     exercise_id = args.exercise_id
     public_dir = pathlib.Path(args.public_dir).resolve()
@@ -530,6 +650,13 @@ def cmd_package(args: argparse.Namespace) -> None:
     if not cues:
         raise ValueError("--cues must provide at least one comma-separated timestamp in seconds.")
 
+    prod_w = int(std["production_width"])
+    prod_h = int(std["production_height"])
+    prod_fps = int(std["production_fps"])
+    max_kb = int(std["production_mp4_max_kb"])
+    max_bytes = max_kb * 1024
+    start_crf = args.crf if args.crf is not None else int(std["production_default_crf"])
+
     out_mp4 = public_dir / f"{exercise_id}.mp4"
     out_webm = public_dir / f"{exercise_id}.webm"
     out_webp = public_dir / f"{exercise_id}.webp"
@@ -539,24 +666,37 @@ def cmd_package(args: argparse.Namespace) -> None:
         master_src = pathlib.Path(args.input).resolve()
         if args.clip_b:
             clip_b = pathlib.Path(args.clip_b).resolve()
+            meta_a = probe_video(ffprobe, master_src)
+            meta_b = probe_video(ffprobe, clip_b)
+            end_a = args.trim_a_end_frame if args.trim_a_end_frame > 0 else int(meta_a["frames"])
+            end_b = args.trim_b_end_frame if args.trim_b_end_frame > 0 else int(meta_b["frames"])
             master_tmp = pathlib.Path(tmp) / "master.mp4"
-            end_a = args.trim_a_end_frame
-            end_b = args.trim_b_end_frame
+
             if args.two_sided_hflip:
+                xf_dur = float(std["bilateral_crossfade_sec"])
                 fc = (
-                    f"[0:v]trim=start_frame=0:end_frame={end_a},setpts=PTS-STARTPTS,fps=24[a];"
-                    f"[1:v]trim=start_frame=0:end_frame={end_b},setpts=PTS-STARTPTS,fps=24[b];"
+                    f"[0:v]trim=start_frame=0:end_frame={end_a},setpts=PTS-STARTPTS,fps={prod_fps}[a];"
+                    f"[1:v]trim=start_frame=0:end_frame={end_b},setpts=PTS-STARTPTS,fps={prod_fps}[b];"
                     "[a][b]concat=n=2:v=1:a=0,format=yuv420p[side1_base];"
                     "[side1_base]split=2[side1][side2_src];"
                     "[side2_src]hflip,setpts=PTS-STARTPTS[side2];"
-                    f"[side1][side2]xfade=transition=fade:duration=0.35:offset={args.hflip_offset:.2f},format=yuv420p[master]"
+                    f"[side1][side2]xfade=transition=fade:duration={xf_dur:.2f}:offset={args.hflip_offset:.2f},format=yuv420p[master]"
+                )
+            elif args.join_mode == "xfade":
+                xf_dur = args.join_xfade_sec if args.join_xfade_sec is not None else float(std["bilateral_crossfade_sec"])
+                offset_s = max(0.5, round((end_a / prod_fps) - xf_dur, 3))
+                fc = (
+                    f"[0:v]trim=start_frame=0:end_frame={end_a},setpts=PTS-STARTPTS,fps={prod_fps},format=yuv420p[a];"
+                    f"[1:v]trim=start_frame=0:end_frame={end_b},setpts=PTS-STARTPTS,fps={prod_fps},format=yuv420p[b];"
+                    f"[a][b]xfade=transition=fade:duration={xf_dur:.2f}:offset={offset_s:.3f},format=yuv420p[master]"
                 )
             else:
                 fc = (
-                    f"[0:v]trim=start_frame=0:end_frame={end_a},setpts=PTS-STARTPTS,fps=24[a];"
-                    f"[1:v]trim=start_frame=0:end_frame={end_b},setpts=PTS-STARTPTS,fps=24[b];"
+                    f"[0:v]trim=start_frame=0:end_frame={end_a},setpts=PTS-STARTPTS,fps={prod_fps}[a];"
+                    f"[1:v]trim=start_frame=0:end_frame={end_b},setpts=PTS-STARTPTS,fps={prod_fps}[b];"
                     "[a][b]concat=n=2:v=1:a=0,format=yuv420p[master]"
                 )
+
             run_cmd(
                 [
                     str(ffmpeg),
@@ -585,9 +725,8 @@ def cmd_package(args: argparse.Namespace) -> None:
             )
             master_src = master_tmp
 
-        # Compress MP4 with automatic CRF step-up if > 1024 KB
-        used_crf = args.crf
-        for candidate_crf in (args.crf, args.crf + 2, args.crf + 4):
+        used_crf = start_crf
+        for candidate_crf in (start_crf, start_crf + 1, start_crf + 2, start_crf + 3, start_crf + 4):
             used_crf = candidate_crf
             run_cmd(
                 [
@@ -598,7 +737,7 @@ def cmd_package(args: argparse.Namespace) -> None:
                     "-i",
                     str(master_src),
                     "-vf",
-                    "scale=960:540:flags=lanczos,fps=24",
+                    f"scale={prod_w}:{prod_h}:flags=lanczos,fps={prod_fps}",
                     "-an",
                     "-c:v",
                     "libx264",
@@ -617,13 +756,11 @@ def cmd_package(args: argparse.Namespace) -> None:
                     str(out_mp4),
                 ]
             )
-            if out_mp4.stat().st_size <= 1024 * 1024:
+            if out_mp4.stat().st_size <= max_bytes:
                 break
 
-        # Mirror final MP4 into exercise folder
         shutil.copy2(out_mp4, mirror_mp4)
 
-        # WebM VP9
         run_cmd(
             [
                 str(ffmpeg),
@@ -633,7 +770,7 @@ def cmd_package(args: argparse.Namespace) -> None:
                 "-i",
                 str(master_src),
                 "-vf",
-                "scale=960:540:flags=lanczos,fps=24",
+                f"scale={prod_w}:{prod_h}:flags=lanczos,fps={prod_fps}",
                 "-an",
                 "-c:v",
                 "libvpx-vp9",
@@ -649,7 +786,6 @@ def cmd_package(args: argparse.Namespace) -> None:
             ]
         )
 
-        # Poster WebP
         run_cmd(
             [
                 str(ffmpeg),
@@ -661,7 +797,7 @@ def cmd_package(args: argparse.Namespace) -> None:
                 "-i",
                 str(master_src),
                 "-vf",
-                "scale=960:540:flags=lanczos",
+                f"scale={prod_w}:{prod_h}:flags=lanczos",
                 "-frames:v",
                 "1",
                 "-c:v",
@@ -672,7 +808,6 @@ def cmd_package(args: argparse.Namespace) -> None:
             ]
         )
 
-    # Render cue verification contact sheet
     cue_sheet = scratch_dir / f"audit_{exercise_id}_cues.jpg"
     cue_inputs: list[str] = []
     for t in cues:
@@ -680,9 +815,7 @@ def cmd_package(args: argparse.Namespace) -> None:
     cols = 3 if len(cues) >= 3 else len(cues)
     rows = math.ceil(len(cues) / cols)
     scales = [f"[{i}:v]scale=420:-2[c{i}]" for i in range(len(cues))]
-    # Pad grid if not exact multiple of cols
-    total_slots = cols * rows
-    for p in range(len(cues), total_slots):
+    for p in range(len(cues), cols * rows):
         scales.append(f"color=c=black:s=420x236:d=0.1[c{p}]")
     row_exprs: list[str] = []
     for r in range(rows):
@@ -719,12 +852,13 @@ def cmd_package(args: argparse.Namespace) -> None:
     estimated_kb = math.ceil((out_mp4.stat().st_size + out_webp.stat().st_size) / 1024)
 
     report = {
+        "standards_version": std["version"],
         "exercise_id": exercise_id,
         "video": meta,
         "crf_used": used_crf,
         "sizes_kb": {"mp4": mp4_kb, "webm": webm_kb, "webp": webp_kb},
         "estimated_size_kb": estimated_kb,
-        "within_1mb_budget": out_mp4.stat().st_size <= 1024 * 1024 and estimated_kb <= 1024,
+        "within_1mb_budget": out_mp4.stat().st_size <= max_bytes and estimated_kb <= max_kb,
         "step_cue_times_sec": cues,
         "outputs": {
             "mp4": str(out_mp4),
@@ -739,8 +873,242 @@ def cmd_package(args: argparse.Namespace) -> None:
     print(f"Packaged {exercise_id}: MP4={mp4_kb} KB, WebM={webm_kb} KB, WebP={webp_kb} KB -> {report_path}")
 
 
+def _extract_ts_string_field(block: str, field: str) -> str:
+    m = re.search(rf"{field}:\s*\n?\s*'((?:\\'|[^'])*)'", block, re.S)
+    if not m:
+        return ""
+    return m.group(1).replace("\\'", "'").strip()
+
+
+def _extract_ts_string_array(block: str, field: str) -> list[str]:
+    m = re.search(rf"{field}:\s*\[(.*?)\]", block, re.S)
+    if not m:
+        return []
+    return [s.replace("\\'", "'").strip() for s in re.findall(r"'((?:\\'|[^'])*)'", m.group(1))]
+
+
+def cmd_inspect_exercise(args: argparse.Namespace) -> None:
+    std = load_standards()
+    ex_id = args.exercise_id.strip()
+    guides_dir = REPO_ROOT / "origo-app" / "src" / "data" / "guides"
+    catalog_dir = REPO_ROOT / "origo-app" / "src" / "data" / "catalog"
+
+    guide_file = None
+    guide_block = ""
+    for p in sorted(guides_dir.glob("*.ts")):
+        txt = p.read_text(encoding="utf-8")
+        m = re.search(rf"\{{\s*exercise_id:\s*'{re.escape(ex_id)}',.*?\n\s*\}},", txt, re.S)
+        if m:
+            guide_file = p
+            guide_block = m.group(0)
+            break
+    if not guide_file:
+        raise ValueError(f"Exercise guide not found in {guides_dir} for exercise_id='{ex_id}'")
+
+    cat_file = None
+    cat_block = ""
+    for p in sorted(catalog_dir.glob("*.ts")):
+        txt = p.read_text(encoding="utf-8")
+        m = re.search(rf"\{{\s*id:\s*'{re.escape(ex_id)}',.*?\n\s*\}},", txt, re.S)
+        if m:
+            cat_file = p
+            cat_block = m.group(0)
+            break
+
+    starting_position = _extract_ts_string_field(guide_block, "starting_position")
+    step_summaries = _extract_ts_string_array(guide_block, "step_summaries")
+    execution_steps = _extract_ts_string_array(guide_block, "execution_steps")
+    breathing_and_tempo = _extract_ts_string_field(guide_block, "breathing_and_tempo")
+
+    name_es = _extract_ts_string_field(cat_block, "name") if cat_block else ex_id
+    origin = _extract_ts_string_field(cat_block, "origin") if cat_block else ""
+    primary_pattern = _extract_ts_string_field(cat_block, "primary_pattern") if cat_block else ""
+    required_equipment = _extract_ts_string_array(cat_block, "required_equipment") if cat_block else []
+    optional_equipment = _extract_ts_string_array(cat_block, "optional_equipment") if cat_block else []
+
+    steps_blob = " ".join(step_summaries + execution_steps + [starting_position]).lower()
+    bilateral_patterns = [
+        r"\blado derecho\b",
+        r"\blado izquierdo\b",
+        r"\botro lado\b",
+        r"\bambos lados\b",
+        r"\bcambia(?:r)? (?:de )?lado\b",
+        r"\balterna(?:ndo|r)?\b",
+        r"\bpierna derecha\b|\bpierna izquierda\b|\bextiende la otra\b",
+        r"\bbrazo derecho\b|\bbrazo izquierdo\b",
+        r"\bmano der(?:echa|\.)\b|\bmano izq(?:uierda|\.)\b",
+        r"\bapertura torácica derecha\b|\bapertura torácica izquierda\b",
+        r"\bavance y retroceso\b",
+    ]
+    bilateral_hits = [pat for pat in bilateral_patterns if re.search(pat, steps_blob)]
+    is_bilateral = len(bilateral_hits) > 0
+
+    if is_bilateral:
+        total_sec = int(std["bilateral_total_sec"])
+        clip_count = int(std["bilateral_clips_count"])
+        clip_sec = int(std["bilateral_clip_sec"])
+        base_credits = int(std["bilateral_credits"])
+        mode = "bilateral_2x10s"
+    else:
+        total_sec = int(std["symmetric_clip_sec"])
+        clip_count = 1
+        clip_sec = int(std["symmetric_clip_sec"])
+        base_credits = int(std["symmetric_credits"])
+        mode = "symmetric_1x10s"
+
+    n_steps = max(1, len(execution_steps))
+    cue_skeleton = [
+        round(0.4 + i * ((total_sec - 1.8) / max(1, n_steps - 1)), 1) for i in range(n_steps)
+    ]
+
+    result = {
+        "standards_version": std["version"],
+        "exercise_id": ex_id,
+        "name": name_es,
+        "guide_file": str(guide_file.relative_to(REPO_ROOT)).replace("\\", "/"),
+        "catalog_file": str(cat_file.relative_to(REPO_ROOT)).replace("\\", "/") if cat_file else None,
+        "origin": origin,
+        "primary_pattern": primary_pattern,
+        "required_equipment": required_equipment,
+        "optional_equipment": optional_equipment,
+        "starting_position": starting_position,
+        "step_count": len(execution_steps),
+        "step_summaries": step_summaries,
+        "breathing_and_tempo": breathing_and_tempo,
+        "recommended_structure": {
+            "mode": mode,
+            "clips_in_flow": clip_count,
+            "clip_duration_sec": clip_sec,
+            "final_duration_sec": total_sec,
+            "credits_per_clip": clip_sec * int(std["credits_per_sec"]),
+            "total_base_credits": base_credits,
+            "bilateral_signal_count": len(bilateral_hits),
+        },
+        "candidate_cue_times_sec": cue_skeleton,
+    }
+    if args.output:
+        out_path = pathlib.Path(args.output).resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"Exercise inspection written to: {out_path} (mode={mode}, steps={len(execution_steps)})")
+    else:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+def cmd_check_prompt(args: argparse.Namespace) -> None:
+    std = load_standards()
+    if args.file:
+        prompt_text = extract_active_prompt_text(pathlib.Path(args.file).resolve())
+    elif args.text:
+        prompt_text = args.text.strip()
+    else:
+        raise ValueError("Provide --file or --text.")
+    res = analyze_prompt(prompt_text, std)
+    if args.output:
+        out_path = pathlib.Path(args.output).resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(res, indent=2), encoding="utf-8")
+        print(f"Prompt check written to: {out_path} (passed={res['passed']}, words={res['word_count']})")
+    else:
+        print(json.dumps(res, indent=2))
+    if not res["passed"]:
+        raise SystemExit(1)
+
+
+def cmd_check_sync(args: argparse.Namespace) -> None:
+    std = load_standards()
+    skill_md = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    ref_docs = {p.name: p.read_text(encoding="utf-8") for p in sorted((SKILL_DIR / "references").glob("*.md"))}
+    combined_skill = skill_md + "\n" + "\n".join(ref_docs.values())
+    playbook_path = pathlib.Path(args.playbook).resolve() if args.playbook else PLAYBOOK_PATH
+    playbook_text = playbook_path.read_text(encoding="utf-8")
+
+    errors: list[str] = []
+
+    # 1) Verify every key technical threshold from standards.json is reflected in the skill docs
+    expected_tokens = {
+        "border_psnr_min_db (34 dB)": r"34\s*dB",
+        "locomotion_travel_pass_pct (25 %)": r"25\s*%",
+        "locomotion_travel_warn_pct (15 %)": r"15(?:–|-|%)?.*24[,.]9|15\s*%",
+        "splice_ssim_min (0,97)": r"0[,.]97",
+        "splice_psnr_min_db (40 dB)": r"40\s*dB",
+        "prompt_words_budget (110–180)": r"110[–-]180",
+        "bilateral_2x10s_20s": r"2\s*[×x]\s*10\s*s.*20\s*s",
+        "mp4_max_kb (1024 KB)": r"1024\s*KB",
+        "pwa_precache_entries (15)": r"precache\s+15\s+entries|15\s*entradas",
+    }
+    skill_checks: dict[str, bool] = {}
+    for label, pattern in expected_tokens.items():
+        ok = bool(re.search(pattern, combined_skill, flags=re.IGNORECASE))
+        skill_checks[label] = ok
+        if not ok:
+            errors.append(f"Skill docs missing canonical standard: {label}")
+
+    # 2) Verify SKILL.md and references/*.md remain exercise-agnostic (zero hardcoded exercise IDs)
+    hardcoded_exercise_hits = sorted(
+        set(
+            re.findall(
+                r"\b(?:dns|contrology|primal|mob|elastic|leon|equip|exp)-[a-z0-9-]+\b",
+                combined_skill,
+                flags=re.IGNORECASE,
+            )
+        )
+    )
+    if hardcoded_exercise_hits:
+        errors.append(f"Skill docs contain hardcoded exercise IDs (must stay agnostic): {hardcoded_exercise_hits}")
+
+    # 3) Verify PLAYBOOK-PRODUCCION.md does NOT duplicate technical thresholds (only state/credits/clips!)
+    # Strip historical factual measurements for completed/rejected clip IDs before scanning general lines
+    playbook_rule_lines = [
+        ln for ln in playbook_text.splitlines() if not re.search(r"c2596a57|8dbcb9f3|e708010a", ln)
+    ]
+    playbook_rules_text = "\n".join(playbook_rule_lines)
+    forbidden_in_playbook = {
+        "border_psnr_threshold": r"min_border_psnr_db|34\s*dB",
+        "locomotion_threshold": r"peak_travel_x_pct|15[–-]24[,.]9|25\s*%",
+        "splice_threshold": r"SSIM\s*>=\s*0[,.]9[78]|PSNR\s*>=\s*40\s*dB",
+        "prompt_word_budget": r"110[–-]180\s*palabras",
+        "encoding_crf_or_scale": r"-crf\s*24|960[×x]540|<=\s*1024\s*KB",
+    }
+    playbook_duplication_hits: dict[str, list[str]] = {}
+    for label, pattern in forbidden_in_playbook.items():
+        hits = re.findall(pattern, playbook_rules_text, flags=re.IGNORECASE)
+        if hits:
+            playbook_duplication_hits[label] = hits
+            errors.append(f"PLAYBOOK-PRODUCCION.md duplicates technical threshold ({label}): {hits}")
+
+    # 4) Optional prompt file validation
+    prompt_check: dict[str, object] | None = None
+    if args.prompt_file:
+        p_path = pathlib.Path(args.prompt_file).resolve()
+        prompt_check = analyze_prompt(extract_active_prompt_text(p_path), std)
+        if not prompt_check["passed"]:
+            errors.append(f"Prompt file failed Gate 0 budget/negation check: {p_path} -> {prompt_check}")
+
+    report = {
+        "standards_path": str(STANDARDS_PATH),
+        "standards_version": std["version"],
+        "playbook_path": str(playbook_path),
+        "skill_checks": skill_checks,
+        "skill_hardcoded_exercise_hits": hardcoded_exercise_hits,
+        "playbook_duplication_hits": playbook_duplication_hits,
+        "prompt_check": prompt_check,
+        "passed": len(errors) == 0,
+        "errors": errors,
+    }
+    if args.output:
+        out_path = pathlib.Path(args.output).resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(f"Sync check written to: {out_path} (passed={report['passed']})")
+    else:
+        print(json.dumps(report, indent=2))
+    if errors:
+        raise SystemExit(1)
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="ORIGO exercise video audit & packaging CLI.")
+    parser = argparse.ArgumentParser(description="ORIGO exercise video audit, sync & packaging CLI.")
     parser.add_argument("--ffmpeg", help="Optional explicit path to ffmpeg binary.")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -751,7 +1119,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("--output", help="Optional explicit JSON report path.")
     p_audit.set_defaults(func=cmd_audit)
 
-    p_cmp = sub.add_parser("compare-keyframes", help="Verify camera stillness and real displacement between two keyframes.")
+    p_cmp = sub.add_parser("compare-keyframes", help="Verify camera stillness and displacement between two keyframes.")
     p_cmp.add_argument("--start", required=True, help="Start keyframe image path.")
     p_cmp.add_argument("--end", required=True, help="End keyframe image path.")
     p_cmp.add_argument("--out-dir", required=True, help="Directory for overlay outputs.")
@@ -761,34 +1129,53 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ext = sub.add_parser("extract-frame", help="Extract exact frame index as max-quality JPEG.")
     p_ext.add_argument("--input", required=True, help="Input MP4 path.")
-    p_ext.add_argument("--frame", type=int, required=True, help="Zero-based frame index (e.g. 119).")
+    p_ext.add_argument("--frame", type=int, required=True, help="Zero-based frame index (e.g. 239 for 10s@24fps).")
     p_ext.add_argument("--output", required=True, help="Destination JPEG path.")
     p_ext.set_defaults(func=cmd_extract_frame)
 
     p_spl = sub.add_parser("splice-check", help="Check SSIM/PSNR and 24fps seam strip between two clips.")
-    p_spl.add_argument("--clip-a", required=True, help="First clip (outgoing).")
-    p_spl.add_argument("--clip-b", required=True, help="Second clip (returning).")
-    p_spl.add_argument("--frame-a", type=int, default=119, help="Frame index in clip-a matching clip-b frame 0.")
+    p_spl.add_argument("--clip-a", required=True, help="First clip (Clip 1 / outgoing).")
+    p_spl.add_argument("--clip-b", required=True, help="Second clip (Clip 2 / returning).")
+    p_spl.add_argument("--frame-a", type=int, default=239, help="Frame index in clip-a matching clip-b frame 0.")
     p_spl.add_argument("--out-dir", required=True, help="Output directory for seam strip & JSON.")
     p_spl.add_argument("--prefix", required=True, help="Filename prefix.")
     p_spl.add_argument("--output", help="Optional explicit JSON report path.")
     p_spl.set_defaults(func=cmd_splice_check)
 
-    p_pkg = sub.add_parser("package", help="Compress MP4/WebM/WebP, mirror final MP4, and render cue sheet.")
+    p_pkg = sub.add_parser("package", help="Join/compress MP4/WebM/WebP, mirror final MP4, and render cue sheet.")
     p_pkg.add_argument("--exercise-id", required=True, help="Canonical exercise ID (e.g. dns-leopard-crawl).")
-    p_pkg.add_argument("--input", required=True, help="Single clip or outgoing Clip A.")
-    p_pkg.add_argument("--clip-b", help="Optional returning Clip B to concatenate with Clip A.")
-    p_pkg.add_argument("--trim-a-end-frame", type=int, default=119, help="Exclusive end frame for Clip A.")
-    p_pkg.add_argument("--trim-b-end-frame", type=int, default=118, help="Exclusive end frame for Clip B.")
-    p_pkg.add_argument("--two-sided-hflip", action="store_true", help="Append hflip Side 2 via 0.35s crossfade.")
+    p_pkg.add_argument("--input", required=True, help="Single clip or Clip 1.")
+    p_pkg.add_argument("--clip-b", help="Optional Clip 2 to join into a 20 s bilateral master.")
+    p_pkg.add_argument("--join-mode", choices=("hard_cut", "xfade"), default="hard_cut", help="Join mode for Clip 1 + Clip 2.")
+    p_pkg.add_argument("--join-xfade-sec", type=float, help="Crossfade seconds when --join-mode xfade (default from standards.json).")
+    p_pkg.add_argument("--trim-a-end-frame", type=int, default=0, help="Exclusive end frame for Clip 1 (0 = full clip; 239 for f239 seam).")
+    p_pkg.add_argument("--trim-b-end-frame", type=int, default=0, help="Exclusive end frame for Clip 2 (0 = full clip).")
+    p_pkg.add_argument("--two-sided-hflip", action="store_true", help="Legacy option: append hflip Side 2 via crossfade.")
     p_pkg.add_argument("--hflip-offset", type=float, default=9.52, help="Crossfade offset in seconds for hflip Side 2.")
-    p_pkg.add_argument("--cues", required=True, help="Comma-separated step_cue_times_sec (e.g. 0.5,1.8,3.2,5.0,7.0,8.6).")
-    p_pkg.add_argument("--crf", type=int, default=24, help="Starting x264 CRF (auto-steps up if > 1024 KB).")
+    p_pkg.add_argument("--cues", required=True, help="Comma-separated step_cue_times_sec.")
+    p_pkg.add_argument("--crf", type=int, help="Starting x264 CRF (default from standards.json; auto-steps up if > 1024 KB).")
     p_pkg.add_argument("--public-dir", required=True, help="App pilot video dir (origo-app/public/videos/pilot).")
     p_pkg.add_argument("--exercise-dir", required=True, help="Exercise folder for `<id>-final.mp4` mirror copy.")
     p_pkg.add_argument("--scratch-dir", required=True, help="Scratch directory for cue sheet & JSON report.")
     p_pkg.add_argument("--output", help="Optional explicit JSON report path.")
     p_pkg.set_defaults(func=cmd_package)
+
+    p_ins = sub.add_parser("inspect-exercise", help="Inspect any catalog exercise (1..113+) and infer 1x10s vs 2x10s structure.")
+    p_ins.add_argument("--exercise-id", required=True, help="Canonical exercise_id from origo-app/src/data/guides/*.ts.")
+    p_ins.add_argument("--output", help="Optional explicit JSON report path.")
+    p_ins.set_defaults(func=cmd_inspect_exercise)
+
+    p_prm = sub.add_parser("check-prompt", help="Validate prompt word budget (110-180) and negation limits.")
+    p_prm.add_argument("--file", help="Path to prompt.txt file.")
+    p_prm.add_argument("--text", help="Raw prompt string.")
+    p_prm.add_argument("--output", help="Optional explicit JSON report path.")
+    p_prm.set_defaults(func=cmd_check_prompt)
+
+    p_syn = sub.add_parser("check-sync", help="Cross-check consistency across standards.json, skill docs, PLAYBOOK, and prompt.")
+    p_syn.add_argument("--playbook", help="Optional path to PLAYBOOK-PRODUCCION.md.")
+    p_syn.add_argument("--prompt-file", help="Optional active Gate 0 prompt.txt to validate simultaneously.")
+    p_syn.add_argument("--output", help="Optional explicit JSON report path.")
+    p_syn.set_defaults(func=cmd_check_sync)
 
     return parser
 
@@ -799,6 +1186,8 @@ def main() -> int:
     try:
         args.func(args)
         return 0
+    except SystemExit as exc:
+        return int(exc.code) if isinstance(exc.code, int) else 1
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
