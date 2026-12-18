@@ -6,18 +6,19 @@
 
 ---
 
-## 1. Estado General y Libro de Créditos (16/12/2026)
+## 1. Estado General y Libro de Créditos (18/12/2026)
 
 - **Rama activa:** `feat/v1.1-video-pilot` (Fase 1 `113/113` guías + `training_mat` + reproductor 2 Fases + caché offline Workbox cerrados y en verde).
 - **Proyecto Google Flow:** `ORIGO RAIZ - Piloto v1.1` → `https://flow.google.com/project/c56d731b-d59f-4ade-9dfa-00f4f104048a` (Plan Pro, renovación día 21 a las 14:15).
-- **Saldo de créditos verificado actual:** **`770 puntos de Google Flow`**
+- **Saldo de créditos verificado actual:** **`820 puntos de Google Flow`** (conciliado el 18/12/2026 en `Información de la cuenta` de Flow; Gate 0A y Gate 0B de `#02` consumieron `0 puntos`).
   - Tras cerrar `#01 dns-hard-rolling` (v3b tatami ancho): `890 puntos`.
   - Tras `#02 dns-leopard-crawl` intento v1 (`e708010a-ab6d-4d0c-875e-fc43cb74624a`, `10 s`, `-30 puntos`, **rechazado en auditoría `4 fps`** por desplazamiento estático `5,29 %` pico / `4,6 %` en `t = 5 s`): `860 puntos`.
-  - Saldo verificado antes de `#02` Clip 1 v2: `800 puntos` → tras generar **`#02` Clip 1 v2 (`66e8eaa6-ceeb-4003-a598-d644533702d9`, `10 s`, `-30 puntos`)**: **`770 puntos`** (verificado en `Información de la cuenta` de Flow; auditado en `audit_clip.py`: cámara estable `46,19 dB`, desplazamiento pico `7,25 %` en `t = 6,0 s` → `FAIL_STATIC`, motivo: con `Fin = vacío`, `Omni 1.2 Flash` avanza ~25–30 cm y vuelve hacia el centro).
+  - Saldo verificado antes de `#02` Clip 1 v2: `800 puntos` → tras generar **`#02` Clip 1 v2 (`66e8eaa6-ceeb-4003-a598-d644533702d9`, `10 s`, `-30 puntos`)**: `770 puntos` (auditado en `audit_clip.py`: cámara estable `46,19 dB`, desplazamiento pico `7,25 %` en `t = 6,0 s` → `FAIL_STATIC`, motivo: con `Fin = vacío`, `Omni 1.2 Flash` avanza ~25–30 cm y vuelve hacia el centro).
+  - Conciliación 18/12/2026 tras Gate 0A (`4c8bd19c-47f3-4f89-aecf-4f4aede9b0ef`, `0 puntos`) y Gate 0B (`063cd875-db8b-48af-88ed-7e5a362be50a`, `0 puntos`): **`820 puntos`**.
 - **Presupuesto estimado restante (`#02`–`#15` con esquema bilateral `2 × 10 s → 20 s`):**
   - `7` ejercicios simétricos (`1 × 10 s`): `7 × 30 = 210 puntos`.
   - `7` ejercicios bilaterales (`2 × 10 s → 20 s`, 1 clip por vez): `7 × 60 = 420 puntos`.
-  - **Total base restante:** **`630 puntos`** → margen de reserva dentro del ciclo actual: **`140 puntos`** (`770 - 630`).
+  - **Total base restante:** **`630 puntos`** → margen de reserva dentro del ciclo actual: **`190 puntos`** (`820 - 630`).
 
 ---
 
@@ -36,7 +37,7 @@
 | # | Ejercicio (`exercise_id`) | Esquema | Estado | Trazabilidad de clips / archivos |
 | :-: | :--- | :---: | :---: | :--- |
 | 01 | `dns-hard-rolling` | Bilateral cerrado (`19,4 s`) | ✅ Integrado (`1/15`) | Ida `c2596a57…` + Retorno `8dbcb9f3…` (`PSNR 41,18 dB / SSIM 0,9718`) + espejo Lado Izq.; en `public/videos/pilot/dns-hard-rolling.{mp4,webm,webp}` (`948 KB`) y copia `exercises/01-dns-hard-rolling/dns-hard-rolling-final.mp4` |
-| 02 | `dns-leopard-crawl` | Bilateral `2 × 10 s → 20 s` | 🔄 Gate 0A + Gate 0B listos (`0 pts`) | v1 `e708010a…` (`-30 pts`) y Clip 1 v2 `66e8eaa6…` (`-30 pts`) descartados (`5,29 %` y `7,25 %` pico; `start-frame.jpg` actual centrado limitaba la pista). Preparado `gate0a-0b-keyframes.md` (atleta a la izquierda con margen legible en la esterilla + `end-frame-right.jpg` en el margen derecho, `0 pts`) antes de Clip 1 (`10 s`, `-30 pts`) |
+| 02 | `dns-leopard-crawl` | Bilateral `2 × 10 s → 20 s` | 🔄 Gate 0A + 0B generados · pendiente OK | v1 `e708010a…` (`-30 pts`) y Clip 1 v2 `66e8eaa6…` (`-30 pts`) descartados (`5,29 %` y `7,25 %` pico). Gate 0A `4c8bd19c…` (`start-frame.jpg`, izq., `0 pts`) y Gate 0B `063cd875…` (`end-frame-right.jpg`, der., `0 pts`) guardados en local y en Flow (`compare-keyframes`: cámara `47,39 dB`, `abs_shift_x_pct 24,54 %` por sesgo de sombra en luma con signo; desplazamiento real de torso `+34,78 %` y caja `38,23 %` sin solape). Pendiente OK visual + Gate 0 vídeo Clip 1 (`10 s`, `-30 pts`) |
 | 03 | `dns-quadruped-rocking` | Simétrico `1 × 10 s` | ⏳ Pendiente | `start-frame.jpg` 2K en Flow |
 | 04 | `dns-naked-turkish-getup` | Bilateral `2 × 10 s → 20 s` | ⏳ Pendiente | `start-frame.jpg` 2K en Flow |
 | 05 | `dns-shin-box-flow` | Bilateral `2 × 10 s → 20 s` | ⏳ Pendiente | `start-frame.jpg` 2K en Flow |
