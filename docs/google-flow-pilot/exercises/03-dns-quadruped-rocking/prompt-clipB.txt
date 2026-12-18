@@ -1,0 +1,7 @@
+# Video #03 — Balanceo en Cuadrupedia (dns-quadruped-rocking) — Clip B de 2 (Vuelta delante 5 s, v2) [PENDIENTE APROBACIÓN GATE 0]
+# Esquema simétrico con anclaje de pico: 2 x 5 s -> 10 s totales (Clip A 6e7bb3eb 15 pts -> Clip B 15 pts -> hard_cut)
+# Modelo: Google Flow Omni 1.2 Flash | Modo: Vídeo -> Fotogramas | 16:9 | 720p | x1 | 5 s (15 puntos)
+# Inicio = peak-rock-back.jpg (Athletic man performing quadrupe… 2076dde4) | Fin = start-frame.jpg (Man in tabletop yoga pose)
+# Lateralidad: simétrico bilateral (ambos lados en paralelo; sin etiquetas near/far ni left/right en extremidades)
+
+Locked tripod 90-degree side profile in a dark charcoal studio. Barefoot shirtless athletic man in dark graphite shorts with amber trim begins at t=0.0s in deep controlled quadruped hip flexion on the wide tatami, facing right, glutes back above his heels, palms flat, straight diagonal arms, knees and flat tops of both feet resting on the mat, long neutral spine. Single slow, continuous 5-second forward return to neutral tabletop while both palms, knees, shins, and relaxed flat feet remain grounded on the mat. 0.0s–0.6s: Holds the calm deep hip flexion pause briefly, initiating an effortless inhale. 0.6s–4.0s: Shifts weight smoothly forward over grounded knees and hands with straight extended arms, pulling his hips, pelvis, and flat neutral torso forward and slightly upward until his shoulders glide directly over and gently past his wrists. 4.0s–5.0s: Settles steadily into the balanced neutral quadruped tabletop, elbows straight, neck long, soft downward gaze.
