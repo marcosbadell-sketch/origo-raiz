@@ -27,8 +27,11 @@ Esta regla se aplica de forma uniforme a **cualquier ejercicio presente o futuro
 
 | Clasificación del ejercicio | Criterio objetivo en la guía (`guides/*.ts`) | Estructura en Flow | Vídeo final | Coste base |
 | :--- | :--- | :---: | :---: | :---: |
-| **Simétrico (1 eje)** | Ambos lados del cuerpo trabajan de forma simultánea/idéntica sin cambio de lado ni dos sentidos independientes | **`1 × 10 s`** (`x1`) | **`10 s`** | **`30 pts`** |
+| **Simétrico (1 eje continuo)** | Ambos lados trabajan simultáneamente sin cambio de lado ni retorno a la misma pose con `Fin` idéntico | **`1 × 10 s`** (`x1`, `Inicio ≠ Fin` o `Fin = vacío`) | **`10 s`** | **`30 pts`** |
+| **Simétrico oscilatorio (ida y vuelta al neutro)** | Ambos lados trabajan simultáneamente con ida hasta una **pose pico** y vuelta exacta al punto neutro (balanceos, ondas, puentes, flexiones, saltos) | **`Gate 0B` pose pico (`0 pts`) + `2 × 5 s`** (`Inicio ≠ Fin`, 1 clip por vez, `x1`) | **`10 s`** (doble `hard_cut`) | **`30 pts`** (`15 + 15`) |
 | **Bilateral (2 lados o 2 sentidos)** | La guía exige repeticiones en **lado derecho e izquierdo** (unilateral, alterno, rotación izq.↔der., zancada/apertura bilateral, extremidad alterna) o **dos recorridos completos** (avance + retroceso) | **`2 × 10 s`** (1 clip por vez, `x1`) | **`20 s`** (unidos en postproducción) | **`60 pts`** (`30 + 30`) |
+
+> **Prohibición estricta `Inicio == Fin` en `Omni 1.2 Flash`:** jamás anclar la misma imagen/postura en `Inicio` y en `Fin` de un mismo clip dinámico. En `Omni 1.2 Flash`, dos extremos idénticos actúan como imán estático y reducen el gesto a micro-oscilaciones de pocos centímetros. Para garantizar rango de movimiento completo y bucle perfecto, dividir el simétrico oscilatorio en **`2 × 5 s → 10 s`** (`Inicio = neutro → Fin = pose pico` y `Inicio = pose pico → Fin = neutro`) usando **`Gate 0B` (`0 pts`)**.
 
 ### Dos Sub-patrones de Construcción Bilateral (`2 × 10 s → 20 s`)
 - **Sub-patrón B1 — Lado Derecho (`Clip 1: 10 s`) + Lado Izquierdo (`Clip 2: 10 s`):**
@@ -53,7 +56,7 @@ Clasificar siempre cada ejercicio en uno de estos 6 arquetipos antes de redactar
 
 ### Arquetipo B — Rodamientos 3D y Levantamientos desde Suelo
 - **Patrón:** rotaciones completas del tronco (supino↔prono) o levantamientos progresivos suelo→rodilla→de pie con carga o sin carga.
-- **Cámara y espacio:** plano 3/4 elevado con pista libre perpendicular al cuerpo para rodar/levantarse sin deslizar artificialmente.
+- **Cámara y espacio:** plano 3/4 elevado con pista libre perpendicular al cuerpo para rodar/levantarse sin deslizar artificialmente. En levantamientos suelo → de pie (especialmente con brazo elevado sobre la cabeza), **`Gate 0A`** debe comprobar también **techo libre vertical** suficiente para alojar al atleta completamente de pie con brazo extendido sin recortar la mano ni forzar *zoom out* (y anclar **`Gate 0B` de pose pico de pie** a `0 pts`).
 - **Estructura típica:** `2 × 10 s → 20 s` (Sub-patrón B1: Lado Derecho en Clip 1 + Lado Izquierdo en Clip 2; en rotaciones 3D complejas se permite dar la espalda a cámara con rotación continua y redacción 100 % positiva).
 
 ### Arquetipo C — Articulación Espinal, Cuadrupedia y Empujes en Suelo

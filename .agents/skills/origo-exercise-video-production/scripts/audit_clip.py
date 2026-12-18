@@ -276,17 +276,39 @@ def extract_active_prompt_text(path: pathlib.Path) -> str:
     return " ".join(lines)
 
 
-def detect_end_anchored_from_prompt_file(path: pathlib.Path) -> bool:
+def detect_endpoints_from_prompt_file(path: pathlib.Path) -> tuple[bool, bool, str | None, str | None]:
+    """Return (end_anchored, identical_endpoints, start_label, end_label) parsed from # header lines."""
+    start_label: str | None = None
+    end_label: str | None = None
     for ln in path.read_text(encoding="utf-8").splitlines():
         s = ln.strip()
         if not s.startswith("#"):
             continue
-        m = re.search(r"(?:\|\s*|\b)Fin\s*=\s*([^|\n]+)", s, flags=re.IGNORECASE)
-        if m:
-            val = m.group(1).strip().lower()
-            if val and not re.match(r"^(?:vac[ií]o|none|empty|sin\s+fin|null|-)\b", val):
-                return True
-    return False
+        ms = re.search(r"(?:\|\s*|\b)Inicio\s*=\s*([^|(\n]+)", s, flags=re.IGNORECASE)
+        if ms and not start_label:
+            cand = ms.group(1).strip()
+            if cand:
+                start_label = cand
+        me = re.search(r"(?:\|\s*|\b)Fin\s*=\s*([^|(\n]+)", s, flags=re.IGNORECASE)
+        if me and not end_label:
+            cand = me.group(1).strip()
+            if cand:
+                end_label = cand
+    end_empty = not end_label or bool(
+        re.match(r"^(?:vac[ií]o|none|empty|sin\s+fin|null|-)\b", end_label.strip().lower())
+    )
+    end_anchored = not end_empty
+    identical = bool(
+        end_anchored
+        and start_label
+        and end_label
+        and start_label.strip().lower() == end_label.strip().lower()
+    )
+    return end_anchored, identical, start_label, end_label
+
+
+def detect_end_anchored_from_prompt_file(path: pathlib.Path) -> bool:
+    return detect_endpoints_from_prompt_file(path)[0]
 
 
 _WORD_NUMBERS = {
@@ -311,6 +333,7 @@ def analyze_prompt(
     motion_type: str = "dynamic",
     end_anchored: bool = False,
     coordination: str = "auto",
+    identical_endpoints: bool = False,
 ) -> dict[str, object]:
     words = re.findall(r"\S+", text.strip())
     word_count = len(words)
@@ -533,6 +556,13 @@ def analyze_prompt(
         warnings.append(
             f"Postural clearance measurements found ({postural_clearance_hits}); prefer qualitative cues if already shown in start/end frames."
         )
+    forbid_identical = bool(standards.get("forbid_identical_start_end_frames", True))
+    endpoints_ok = True if (motion_type == "static" or not forbid_identical) else (not identical_endpoints)
+    if not endpoints_ok:
+        errors.append(
+            "Identical Inicio == Fin keyframes detected in header: forbidden for dynamic/locomotion clips in Omni 1.2 Flash "
+            "(acts as a static magnet and collapses ROM). Use Gate 0B peak-pose keyframe + 2x5s (Inicio != Fin)."
+        )
 
     passed = (
         within_budget
@@ -542,6 +572,7 @@ def analyze_prompt(
         and laterality_ok
         and diagonal_coupling_ok
         and rigid_distances_ok
+        and endpoints_ok
     )
 
     return {
@@ -582,6 +613,11 @@ def analyze_prompt(
             "rigid_travel_hits": rigid_travel_hits,
             "postural_clearance_hits": postural_clearance_hits,
             "ok": rigid_distances_ok,
+        },
+        "endpoints": {
+            "forbid_identical": forbid_identical,
+            "identical_start_end": identical_endpoints,
+            "ok": endpoints_ok,
         },
         "kinematic_pillars": {
             "limbs_and_supports_ok": has_limbs,
@@ -1290,11 +1326,14 @@ def cmd_inspect_exercise(args: argparse.Namespace) -> None:
 def cmd_check_prompt(args: argparse.Namespace) -> None:
     std = load_standards()
     end_anchored = args.end_anchored
+    identical_endpoints = False
     if args.file:
         p_path = pathlib.Path(args.file).resolve()
         prompt_text = extract_active_prompt_text(p_path)
+        det_end, det_ident, _, _ = detect_endpoints_from_prompt_file(p_path)
+        identical_endpoints = det_ident
         if end_anchored is None:
-            end_anchored = detect_end_anchored_from_prompt_file(p_path)
+            end_anchored = det_end
     elif args.text:
         prompt_text = args.text.strip()
         if end_anchored is None:
@@ -1307,6 +1346,7 @@ def cmd_check_prompt(args: argparse.Namespace) -> None:
         motion_type=args.motion_type,
         end_anchored=bool(end_anchored),
         coordination=args.coordination,
+        identical_endpoints=identical_endpoints,
     )
     if args.output:
         out_path = pathlib.Path(args.output).resolve()
@@ -1351,6 +1391,8 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
         "diagonal_pair_coupling": r"par diagonal indivisible.*mismo instante",
         "contralateral_cadence_3_4_cycles": r"3[–-]4`?\s*ciclos\s+amplios\s+en\s+`?10\s*s",
         "no_rigid_distance_when_end_anchored": r"distancias absolutas rígidas.*(?:Fin|end-frame\.jpg)",
+        "forbid_identical_start_end_frames": r"(?:prohibid[oa]|prohibición estricta|nunca)[^.\n]*`?Inicio\s*==\s*Fin`?|`?Inicio\s*==\s*Fin`?[^.\n]*prohibid[oa]",
+        "symmetric_oscillatory_2x5s_peak_gate0b": r"(?:2\s*[×x]\s*5\s*s[^.\n]*10\s*s[^.\n]*pose pico|pose pico[^.\n]*2\s*[×x]\s*5\s*s)",
     }
     skill_checks: dict[str, bool] = {}
     for label, pattern in expected_tokens.items():
@@ -1414,17 +1456,15 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
     prompt_check: dict[str, object] | None = None
     if args.prompt_file:
         p_path = pathlib.Path(args.prompt_file).resolve()
-        end_anchored = (
-            args.end_anchored
-            if args.end_anchored is not None
-            else detect_end_anchored_from_prompt_file(p_path)
-        )
+        det_end, det_ident, _, _ = detect_endpoints_from_prompt_file(p_path)
+        end_anchored = args.end_anchored if args.end_anchored is not None else det_end
         prompt_check = analyze_prompt(
             extract_active_prompt_text(p_path),
             std,
             motion_type=args.motion_type,
             end_anchored=bool(end_anchored),
             coordination=args.coordination,
+            identical_endpoints=det_ident,
         )
         if not prompt_check["passed"]:
             errors.append(f"Prompt file failed Gate 0 prompt validation: {p_path} -> {prompt_check['errors']}")

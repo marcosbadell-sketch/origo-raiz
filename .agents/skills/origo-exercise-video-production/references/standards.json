@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
   "scope": "all_origo_exercises_113_plus",
   "flow_model_video": "Omni 1.2 Flash",
   "flow_model_image": "Nano Banana 3",
@@ -8,6 +8,9 @@
   "outputs_per_prompt": 1,
   "credits_per_sec": 3,
   "symmetric_clip_sec": 10,
+  "symmetric_oscillatory_split_sec": [5, 5],
+  "symmetric_oscillatory_peak_gate0b_required": true,
+  "forbid_identical_start_end_frames": true,
   "symmetric_credits": 30,
   "bilateral_clip_sec": 10,
   "bilateral_clips_count": 2,

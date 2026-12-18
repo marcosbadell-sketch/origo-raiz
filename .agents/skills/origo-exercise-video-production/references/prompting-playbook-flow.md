@@ -8,6 +8,7 @@
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Vistas 360° / Keyframes** | `Imagen` | `Nano Banana 3` | `16:9` | 2K original | — | **`x1`** | **`0 puntos`** |
 | **Ejercicio simétrico (`1 × 10 s`)** | `Vídeo -> Fotogramas` | `Omni 1.2 Flash` | `16:9` | `720p` | **`10 s`** | **`x1`** | **`30 puntos`** |
+| **Simétrico oscilatorio (`2 × 5 s → 10 s`)** | `Vídeo -> Fotogramas` | `Omni 1.2 Flash` | `16:9` | `720p` | **`5 s` + `5 s`** (1 a 1, `Inicio ≠ Fin`) | **`x1`** | **`15 + 15 = 30 puntos`** |
 | **Ejercicio bilateral (`2 × 10 s → 20 s`)** | `Vídeo -> Fotogramas` | `Omni 1.2 Flash` | `16:9` | `720p` | **`10 s` + `10 s`** (1 a 1) | **`x1`** | **`30 + 30 = 60 puntos`** |
 
 > Reglas inmutables: **NUNCA** usar `x2`/`x3`/`x4`, **NUNCA** lanzar Clip 2 antes de auditar y aprobar Clip 1 en Gate 2A, y tomar siempre el saldo verificado **ANTES → DESPUÉS** desde `docs/google-flow-pilot/PLAYBOOK-PRODUCCION.md`.
@@ -20,6 +21,7 @@
 Cuando `Inicio = start-frame.jpg` está adjuntado en `Vídeo -> Fotogramas`:
 - La imagen **ya fija** la identidad del atleta (`torso desnudo`, pantalón corto grafito mate con ribete ámbar sutil, descalzo), el equipamiento, el estudio `#161618` y la pose instantánea únicamente en **`t = 0.0 s`**.
 - **Prohibido** reforzar la foto como una jaula estática (*«matching the start frame»*, *«exact same position»*, *«centered»*, *«stationary»*, *«in place»*): esas fórmulas disparan el sesgo de centrado de `Omni 1.2 Flash` y convierten locomociones reales en amagos o microajustes en el sitio.
+- **Prohibido anclar `Inicio == Fin` (la misma imagen/postura en ambos extremos):** en clips dinámicos/de locomoción, dos fotogramas idénticos en `Inicio` y `Fin` bloquean la amplitud en `Omni 1.2 Flash` (micro-oscilación estática). En ejercicios oscilatorios que vuelven al neutro, generar **`Gate 0B` de pose pico (`0 pts`)** y dividir en **`2 × 5 s → 10 s`** (`15 + 15 = 30 pts`, `neutro → pico` y `pico → neutro`). Validado por `audit_clip.py check-prompt`.
 - **`Gate 0A` previo y por ejercicio (NO masivo):** en todo ejercicio con traslación o desplazamiento, **antes de redactar o aprobar Gate 0 de vídeo**, revisar `<exercise-dir>/start-frame.jpg` únicamente para ese ejercicio (sin rehacer de golpe los existentes). Priorizar que el desplazamiento se aprecie con claridad **dentro de los márgenes de la esterilla/tatami** (evitando salidas artificiales al suelo exterior si no son necesarias). Si el atleta está centrado o deja `< 50 %` de pista útil, activar automáticamente `Gate 0A` (`Nano Banana 3`, `16:9`, `x1`, **`0 puntos`**) desplazándolo al borde de partida correcto con margen legible en la esterilla; y, si aplica en locomoción, **`Gate 0B`** (`end-frame.jpg` en el borde opuesto a `0 pts`) validando el par con `audit_clip.py compare-keyframes`.
 
 ### B. Presupuesto estricto: `110–180 palabras`
@@ -58,6 +60,7 @@ Todo prompt de ejercicio dinámico o de locomoción debe expresar de forma **100
 ### F. Catálogo Universal de Antipatrones Prohibidos (Verificados por `audit_clip.py check-prompt`)
 | Antipatrón prohibido | Fallo biomecánico en `Omni 1.2 Flash` | Corrección obligatoria |
 | :--- | :--- | :--- |
+| Anclar `Inicio == Fin` con la misma postura/imagen en un clip dinámico | Actúa como imán estático: `Omni 1.2 Flash` apenas oscila unos centímetros y no alcanza el pico biomecánico | **Prohibido `Inicio == Fin`**: generar `Gate 0B` de **pose pico** (`0 pts`) y usar **`2 × 5 s → 10 s`** (`15 + 15 = 30 pts`) con doble `hard_cut` |
 | Usar *«exact same position»*, *«same position»*, *«in place»*, *«stationary»*, *«centered»* o *«matching the start frame»* | Ancla el cuerpo al fotograma 0 y produce amagos/microajustes en el sitio sin avance real | Tratar la foto solo como `t = 0.0 s` y describir traslación real de borde a borde |
 | Decir vagamente *«moves hand and foot together»* sin transferencia de peso ni propulsión del torso | Extremidades que se levantan y bajan en el mismo punto sin desplazar la masa corporal | Describir **transferencia de peso → despegue → alcance → apoyo firme → avance del torso/cadera sobre el apoyo** |
 | Partir desde un `start-frame.jpg` con el atleta centrado o pista `< 50 %` | Recorrido recortado; el modelo frena y rebota hacia el centro | **Reedición obligatoria de `start-frame.jpg`** desde el borde de salida (`0 pts`, Gate 0) y, si locomoción lo exige, `Fin = end-frame.jpg` en borde opuesto (`0 pts`) validado con `compare-keyframes` |
