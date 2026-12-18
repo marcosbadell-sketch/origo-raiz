@@ -40,7 +40,7 @@ docs/google-flow-pilot/
 | # | Carpeta | Ingrediente Equipo | `start-frame.jpg` (Opción 2) | Vídeo raw | Integrado en app |
 | :-: | :--- | :--- | :---: | :---: | :---: |
 | 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (pulgares abajo, en Flow) | ✅ Aprobado v3b Tatami ancho 2 lados (`19,4 s`, `PSNR 41,18 dB`) | ✅ Activo (948 KB MP4 · 613 KB WebM) |
-| 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ 2K Gate 0A izq. + 0B der. (en Flow) | ✅ Aprobado v4 Avance + v1 Retroceso (`16,0 s`, `hard_cut` `PSNR 42,01 dB`) | ✅ Activo (722 KB MP4 · 448 KB WebM) |
 | 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |

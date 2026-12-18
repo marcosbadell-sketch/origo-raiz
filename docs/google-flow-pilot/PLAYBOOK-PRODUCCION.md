@@ -10,16 +10,18 @@
 
 - **Rama activa:** `feat/v1.1-video-pilot` (Fase 1 `113/113` guías + `training_mat` + reproductor 2 Fases + caché offline Workbox cerrados y en verde).
 - **Proyecto Google Flow:** `ORIGO RAIZ - Piloto v1.1` → `https://flow.google.com/project/c56d731b-d59f-4ade-9dfa-00f4f104048a` (Plan Pro, renovación día 21 a las 14:15).
-- **Saldo de créditos verificado actual:** **`790 puntos de Google Flow`** (verificado el 18/12/2026 tras `#02` Clip 1 v3; antes `820 puntos`, `-30 puntos`).
+- **Saldo de créditos verificado actual:** **`730 puntos de Google Flow`** (reportado el 18/12/2026 tras `#02` Clip 2 v1; antes `760 puntos`, `-30 puntos`).
   - Tras cerrar `#01 dns-hard-rolling` (v3b tatami ancho): `890 puntos`.
   - Tras `#02 dns-leopard-crawl` intento v1 (`e708010a-ab6d-4d0c-875e-fc43cb74624a`, `10 s`, `-30 puntos`, **rechazado en auditoría `4 fps`** por desplazamiento estático `5,29 %` pico / `4,6 %` en `t = 5 s`): `860 puntos`.
   - Saldo verificado antes de `#02` Clip 1 v2: `800 puntos` → tras generar **`#02` Clip 1 v2 (`66e8eaa6-ceeb-4003-a598-d644533702d9`, `10 s`, `-30 puntos`)**: `770 puntos` (auditado en `audit_clip.py`: cámara estable `46,19 dB`, desplazamiento pico `7,25 %` en `t = 6,0 s` → `FAIL_STATIC`, motivo: con `Fin = vacío`, `Omni 1.2 Flash` avanza ~25–30 cm y vuelve hacia el centro).
   - Conciliación 18/12/2026 tras Gate 0A (`4c8bd19c-47f3-4f89-aecf-4f4aede9b0ef`, `0 puntos`) y Gate 0B (`063cd875-db8b-48af-88ed-7e5a362be50a`, `0 puntos`): `820 puntos`.
-  - Tras generar **`#02` Clip 1 v3 (`5d360da3-6525-4a42-a1a4-f58ae68c3ae8`, `10 s`, `-30 puntos`, `Inicio = 4c8bd19c…`, `Fin = 063cd875…`)**: **`790 puntos`** (cámara bloqueada `44,13 dB`, avance monótono `24,51 %` luma con signo = `+34,78 %` torso real, cero patinazo/morphing; **pendiente Gate 2A** por patrón ipsilateral/secuencial en lugar de cruce contralateral simultáneo).
-- **Presupuesto estimado restante (`#02`–`#15` con esquema bilateral `2 × 10 s → 20 s`):**
+  - Tras generar **`#02` Clip 1 v3 (`5d360da3-6525-4a42-a1a4-f58ae68c3ae8`, `10 s`, `-30 puntos`, `Inicio = 4c8bd19c…`, `Fin = 063cd875…`)**: `790 puntos` (cámara bloqueada `44,13 dB`, avance completo `24,51 %`, descartado por patrón ipsilateral/secuencial).
+  - Tras generar **`#02` Clip 1 v4 (`49bc323b-11b3-458a-93eb-da3fb3308522`, `10 s`, `-30 puntos`, `Inicio = 4c8bd19c…`, `Fin = 063cd875…`)**: `760 puntos` (cámara bloqueada `44,82 dB`, avance estrictamente monótono `24,57 %` luma con signo = `+34,78 %` torso real, cero patinazo/morphing, secuencia contralateral diagonal real en 4 tiempos `~0,25 s` de desfase natural; **✅ aprobado Gate 2A**).
+  - Tras generar **`#02` Clip 2 v1 (`e027b623-96fe-4e36-b249-15375f799307`, `10 s`, `-30 puntos`, `Inicio = 063cd875…`, `Fin = 4c8bd19c…`)**: **`730 puntos`** (cámara bloqueada `42,97 dB`, retroceso completo `-24,99 %` en `t = 6,0 s`, empalme `f239→f0` con Clip 1 v4 `PSNR 42,01 dB / SSIM 0,9753` → `hard_cut`; **✅ aprobado Gate 2A Opción A** recortado en `f144` → máster integrado `16,0 s`, `721,5 KB` MP4).
+- **Presupuesto estimado restante (`#03`–`#15` con esquema bilateral `2 × 10 s → 20 s`):**
   - `7` ejercicios simétricos (`1 × 10 s`): `7 × 30 = 210 puntos`.
-  - `6` ejercicios bilaterales pendientes (`2 × 10 s → 20 s`) + `#02` Clip 2 (`1 × 10 s` si se aprueba Clip 1 v3): `6 × 60 + 30 = 390 puntos`.
-  - **Total base restante:** **`600 puntos`** → margen de reserva: **`190 puntos`** si se aprueba v3 (`790 - 600`), o **`160 puntos`** si se rehace Clip 1 v4 (`-30 puntos`).
+  - `6` ejercicios bilaterales pendientes (`2 × 10 s → 20 s`): `6 × 60 = 360 puntos`.
+  - **Total base restante:** **`570 puntos`** → margen de reserva: **`160 puntos`** (`730 - 570`).
 
 ---
 
@@ -38,7 +40,7 @@
 | # | Ejercicio (`exercise_id`) | Esquema | Estado | Trazabilidad de clips / archivos |
 | :-: | :--- | :---: | :---: | :--- |
 | 01 | `dns-hard-rolling` | Bilateral cerrado (`19,4 s`) | ✅ Integrado (`1/15`) | Ida `c2596a57…` + Retorno `8dbcb9f3…` (`PSNR 41,18 dB / SSIM 0,9718`) + espejo Lado Izq.; en `public/videos/pilot/dns-hard-rolling.{mp4,webm,webp}` (`948 KB`) y copia `exercises/01-dns-hard-rolling/dns-hard-rolling-final.mp4` |
-| 02 | `dns-leopard-crawl` | Bilateral `2 × 10 s → 20 s` | 📝 Gate 0 Clip 1 v4 listo (pendiente OK) | Gate 0A `4c8bd19c…` + Gate 0B `063cd875…` aprobados (`d7b819b`, `0 pts`). v1 `e708010a…` y v2 `66e8eaa6…` descartados. **Clip 1 v3 `5d360da3…`** (`-30 pts`, `820 → 790`, `raw/dns-leopard-crawl-v3-clip1-forward.mp4`): cámara `44,13 dB`, avance real completo (`24,51 %` luma con signo, `t = 9,5 s`), sin patinazo ni morphing, pero **hallazgo `4 fps`**: patrón ipsilateral/secuencial por mezcla `near/far` + `left/right` y distancias rígidas. Preparado candidato **`v4`** en `prompt.txt` (lateralidad única `near/far`, pares diagonales indivisibles, `4` ciclos amplios, sin distancias rígidas con `Fin` anclado); **pendiente OK explícito antes de generar (`-30 pts`: `790 → 760`)** |
+| 02 | `dns-leopard-crawl` | Bilateral cerrado (`16,0 s`) | ✅ Integrado (`2/15`) | Gate 0A `4c8bd19c…` + 0B `063cd875…` (`0 pts`). Avance v4 `49bc323b…` (`f0–f238`) + Retroceso v1 `e027b623…` (`f0–f143`, Opción A sin reajuste de manos) unidos por `hard_cut` (`PSNR 42,01 dB / SSIM 0,9753`); en `public/videos/pilot/dns-leopard-crawl.{mp4,webm,webp}` (`721,5 KB` MP4 · `448,3 KB` WebM · `16,6 KB` WebP, cues `[0.3, 0.6, 2.8, 3.8, 12.7, 14.8]`) y copia espejo `exercises/02-dns-leopard-crawl/dns-leopard-crawl-final.mp4` |
 | 03 | `dns-quadruped-rocking` | Simétrico `1 × 10 s` | ⏳ Pendiente | `start-frame.jpg` 2K en Flow |
 | 04 | `dns-naked-turkish-getup` | Bilateral `2 × 10 s → 20 s` | ⏳ Pendiente | `start-frame.jpg` 2K en Flow |
 | 05 | `dns-shin-box-flow` | Bilateral `2 × 10 s → 20 s` | ⏳ Pendiente | `start-frame.jpg` 2K en Flow |

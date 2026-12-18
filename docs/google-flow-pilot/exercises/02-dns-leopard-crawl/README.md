@@ -8,9 +8,14 @@
 - **Referencia de personaje (360°):** `../../references/character/atleta-origo-master-sheet.jpg` (panel central perfil 90° derecho; `views/03-profile-right-90.jpg` pendiente de Gate 0)
 - **Ingrediente equipamiento (Opción 1):** `../../references/equipment/studio-mat-lateral-90.jpg`
 - **Fotogramas clave (`Gate 0A + Gate 0B`, `0 pts`):** ver `gate0a-0b-keyframes.md` → `start-frame.jpg` (borde izquierdo con margen legible) + `end-frame-right.jpg` (borde derecho con margen legible, validado con `audit_clip.py compare-keyframes`)
-- **Prompt candidato Clip 1 v4 (Gate 0 pendiente de OK):** `prompt.txt` *(vocabulario único `near/far`, pares diagonales indivisibles, sin distancias rígidas con `Fin` anclado)*
-- **Descarga raw de Google Flow (gitignored):** `raw/dns-leopard-crawl.mp4` *(v1 `e708010a…` descartado `5,29 %`)* · `raw/dns-leopard-crawl-clip1-forward.mp4` *(v2 `66e8eaa6…` descartado `7,25 %`)* · `raw/dns-leopard-crawl-v3-clip1-forward.mp4` *(v3 `5d360da3…` avance completo, descartado para Clip 1 por marcha ipsilateral/secuencial)* → próximos archivos tras Gate 0 v4: `raw/dns-leopard-crawl-v4-clip1-forward.mp4` + `raw/dns-leopard-crawl-v4-clip2-backward.mp4`
-- **Salida comprimida final (tras Gate 2A de ambos clips):** `origo-app/public/videos/pilot/dns-leopard-crawl.{mp4,webm,webp}` + copia espejo `dns-leopard-crawl-final.mp4`
+- **Estado:** ✅ **Integrado en la app (`2/15`, 18/12/2026)** — Opción A aprobada por el usuario (`16,0 s`, `383` frames, `960×540`, `24 fps`, sin audio).
+- **Prompts usados (SSOT `v2.4.0`, `near/far` exclusivo, sin distancias rígidas con `Fin` anclado):** `prompt.txt` (Clip 1 v4 Avance) y `prompt-clip2.txt` (Clip 2 v1 Retroceso).
+- **Clips raw en Google Flow (gitignored en `raw/`):**
+  - **Clip 1 v4 Avance (`49bc323b-11b3-458a-93eb-da3fb3308522`, `10 s`, `-30 pts`):** `raw/dns-leopard-crawl-v4-clip1-forward.mp4` (`f0–f238`, cámara `44,82 dB`, avance monótono completo `24,57 %` luma con signo = `+34,78 %` torso real, secuencia contralateral diagonal real).
+  - **Clip 2 v1 Retroceso (`e027b623-96fe-4e36-b249-15375f799307`, `10 s`, `-30 pts`):** `raw/dns-leopard-crawl-v4-clip2-backward.mp4` (recortado en `f144` / `6,0 s` para eliminar el micro-reajuste de manos de `6,25–8,50 s`; cámara `42,97 dB`, retroceso completo mirando a la derecha `-24,99 %`).
+  - **Empalme `f239 → f0`:** `hard_cut` verificado con `SSIM = 0,9753 / PSNR = 42,01 dB`.
+- **Salida comprimida final (`CRF 24`):** `origo-app/public/videos/pilot/dns-leopard-crawl.mp4` (`721,5 KB`), `.webm` (`448,3 KB`), `.webp` (`16,6 KB`) y copia espejo `dns-leopard-crawl-final.mp4` (`721,5 KB`).
+- **Timestamps calibrados (`step_cue_times_sec`):** `[0.3, 0.6, 2.8, 3.8, 12.7, 14.8]` (`estimated_size_kb: 739`).
 
 ## Control Biomecánico Obligatorio (Gate 2A)
 - Cumplir umbrales SSOT de `.agents/skills/origo-exercise-video-production/references/standards.json` en `audit_clip.py` (cámara fija, desplazamiento horizontal real amplio sin gateo en el sitio y empalme limpio `f239 ↔ f0`).
