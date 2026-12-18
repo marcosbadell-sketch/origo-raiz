@@ -276,7 +276,9 @@ def extract_active_prompt_text(path: pathlib.Path) -> str:
     return " ".join(lines)
 
 
-def analyze_prompt(text: str, standards: dict[str, object]) -> dict[str, object]:
+def analyze_prompt(
+    text: str, standards: dict[str, object], motion_type: str = "dynamic"
+) -> dict[str, object]:
     words = re.findall(r"\S+", text.strip())
     word_count = len(words)
     w_min = int(standards["prompt_words_with_start_frame_min"])
@@ -284,13 +286,49 @@ def analyze_prompt(text: str, standards: dict[str, object]) -> dict[str, object]
     max_neg = int(standards["prompt_max_negation_hits"])
 
     neg_matches = re.findall(r"\b(?:zero|never|do not|don't|without|avoid)\b", text, flags=re.IGNORECASE)
-    cramped_matches = re.findall(r"\bshort\s+\d+\s*cm\b|\bin\s+place\b", text, flags=re.IGNORECASE)
+
+    static_patterns = list(standards.get("prompt_forbidden_static_anchors", []))
+    static_anchor_hits: list[str] = []
+    for pat in static_patterns:
+        for hit in re.findall(pat, text, flags=re.IGNORECASE):
+            static_anchor_hits.append(hit if isinstance(hit, str) else " ".join(hit))
+
+    pillars_cfg = dict(standards.get("prompt_kinematic_pillars", {}))
+    pillar_matches: dict[str, list[str]] = {}
+    for pillar_name, vocab in pillars_cfg.items():
+        found = sorted(
+            {
+                m.group(0).lower()
+                for m in re.finditer(
+                    r"\b(?:" + "|".join(re.escape(w) for w in vocab) + r")\b",
+                    text,
+                    flags=re.IGNORECASE,
+                )
+            }
+        )
+        pillar_matches[pillar_name] = found
+
+    has_limbs = len(pillar_matches.get("limbs_and_supports", [])) >= 2
+    has_transfer = len(pillar_matches.get("weight_transfer_and_contact", [])) >= 2
+    has_progression = len(pillar_matches.get("locomotion_progression", [])) >= 2
 
     within_budget = w_min <= word_count <= w_max
     negations_ok = len(neg_matches) <= max_neg
-    no_cramped_cues = len(cramped_matches) == 0
+    # For static/isometric holds, static anchors are advisory; for dynamic/locomotion, strictly forbidden.
+    static_anchors_ok = True if motion_type == "static" else len(static_anchor_hits) == 0
+    if motion_type == "locomotion":
+        kinematics_ok = has_limbs and has_transfer and has_progression
+    elif motion_type == "dynamic":
+        kinematics_ok = has_limbs and has_transfer
+    else:
+        kinematics_ok = has_limbs
+
+    warnings: list[str] = []
+    if motion_type == "dynamic" and not has_progression:
+        warnings.append("No directional travel/progression cue detected (OK if in-place sagittal/spinal exercise; required for locomotion).")
 
     return {
+        "motion_type": motion_type,
         "word_count": word_count,
         "budget_words": [w_min, w_max],
         "within_word_budget": within_budget,
@@ -298,9 +336,17 @@ def analyze_prompt(text: str, standards: dict[str, object]) -> dict[str, object]
         "negation_limit": max_neg,
         "negations_found": neg_matches,
         "negations_ok": negations_ok,
-        "cramped_cues_found": cramped_matches,
-        "no_cramped_cues": no_cramped_cues,
-        "passed": within_budget and negations_ok and no_cramped_cues,
+        "static_anchor_hits": static_anchor_hits,
+        "static_anchors_ok": static_anchors_ok,
+        "kinematic_pillars": {
+            "limbs_and_supports_ok": has_limbs,
+            "weight_transfer_and_contact_ok": has_transfer,
+            "locomotion_progression_ok": has_progression,
+            "matched_terms": pillar_matches,
+        },
+        "kinematics_ok": kinematics_ok,
+        "warnings": warnings,
+        "passed": within_budget and negations_ok and static_anchors_ok and kinematics_ok,
     }
 
 
@@ -1003,7 +1049,7 @@ def cmd_check_prompt(args: argparse.Namespace) -> None:
         prompt_text = args.text.strip()
     else:
         raise ValueError("Provide --file or --text.")
-    res = analyze_prompt(prompt_text, std)
+    res = analyze_prompt(prompt_text, std, motion_type=args.motion_type)
     if args.output:
         out_path = pathlib.Path(args.output).resolve()
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1036,13 +1082,35 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
         "bilateral_2x10s_20s": r"2\s*[×x]\s*10\s*s.*20\s*s",
         "mp4_max_kb (1024 KB)": r"1024\s*KB",
         "pwa_precache_entries (15)": r"precache\s+15\s+entries|15\s*entradas",
+        "start_frame_t0_not_static_anchor": r"t\s*=\s*0\.0\s*s",
+        "start_frame_min_open_runway_pct (50 %)": r"50\s*%",
+        "mandatory_start_frame_reedit": r"reedición/reencuadre.*start-frame\.jpg|reeditar/reencuadrar.*start-frame\.jpg|reedición obligatoria.*start-frame\.jpg",
+        "gate_0a_per_exercise_not_bulk": r"Gate\s*0A.*por ejercicio.*NO masivo|por ejercicio.*NO masivo.*Gate\s*0A",
+        "mat_margin_priority": r"dentro de los márgenes de la esterilla/tatami.*evitando salidas artificiales",
+        "anti_static_anchor_phrases": r"same position.*in place|stationary.*centered",
+        "observable_weight_transfer": r"transferencia de peso",
     }
     skill_checks: dict[str, bool] = {}
     for label, pattern in expected_tokens.items():
-        ok = bool(re.search(pattern, combined_skill, flags=re.IGNORECASE))
+        ok = bool(re.search(pattern, combined_skill, flags=re.IGNORECASE | re.S))
         skill_checks[label] = ok
         if not ok:
             errors.append(f"Skill docs missing canonical standard: {label}")
+
+    # 1b) Verify Universal Gate 0 template explicitly includes mandatory Gate 0A start-frame departure-edge review/re-edit
+    prompting_md = ref_docs.get("prompting-playbook-flow.md", "")
+    gate0_template_match = re.search(r"## 3\. Plantilla Universal.*?## 4\.", prompting_md, flags=re.S)
+    gate0_template_ok = bool(
+        gate0_template_match
+        and re.search(r"Gate\s*0A", gate0_template_match.group(0), flags=re.IGNORECASE)
+        and re.search(r"revisión/reedición obligatoria del borde de partida", gate0_template_match.group(0), flags=re.IGNORECASE)
+        and re.search(r"NO masivo", gate0_template_match.group(0), flags=re.IGNORECASE)
+        and re.search(r"start-frame\.jpg", gate0_template_match.group(0), flags=re.IGNORECASE)
+        and re.search(r"compare-keyframes", gate0_template_match.group(0), flags=re.IGNORECASE)
+    )
+    skill_checks["gate0_template_start_frame_edge_review"] = gate0_template_ok
+    if not gate0_template_ok:
+        errors.append("Universal Gate 0 template in prompting-playbook-flow.md missing mandatory Gate 0A start-frame edge review/re-edit field")
 
     # 2) Verify SKILL.md and references/*.md remain exercise-agnostic (zero hardcoded exercise IDs)
     hardcoded_exercise_hits = sorted(
@@ -1058,14 +1126,15 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
         errors.append(f"Skill docs contain hardcoded exercise IDs (must stay agnostic): {hardcoded_exercise_hits}")
 
     # 3) Verify PLAYBOOK-PRODUCCION.md does NOT duplicate technical thresholds (only state/credits/clips!)
-    # Strip historical factual measurements for completed/rejected clip IDs before scanning general lines
+    # Strip historical factual measurements on lines referencing specific Flow clip hashes
     playbook_rule_lines = [
-        ln for ln in playbook_text.splitlines() if not re.search(r"c2596a57|8dbcb9f3|e708010a", ln)
+        ln for ln in playbook_text.splitlines() if not re.search(r"[a-f0-9]{8}…|[a-f0-9]{8}-[a-f0-9]{4}", ln)
     ]
     playbook_rules_text = "\n".join(playbook_rule_lines)
     forbidden_in_playbook = {
-        "border_psnr_threshold": r"min_border_psnr_db|34\s*dB",
-        "locomotion_threshold": r"peak_travel_x_pct|15[–-]24[,.]9|25\s*%",
+        "border_psnr_threshold": r"min_border_psnr_db|\b34\s*dB",
+        "locomotion_threshold": r"peak_travel_x_pct|\b15[–-]24[,.]9|\b25\s*%",
+        "start_frame_runway_threshold": r"start_frame_min_open_runway_pct|>=\s*50\s*%|<\s*50\s*%",
         "splice_threshold": r"SSIM\s*>=\s*0[,.]9[78]|PSNR\s*>=\s*40\s*dB",
         "prompt_word_budget": r"110[–-]180\s*palabras",
         "encoding_crf_or_scale": r"-crf\s*24|960[×x]540|<=\s*1024\s*KB",
@@ -1081,9 +1150,9 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
     prompt_check: dict[str, object] | None = None
     if args.prompt_file:
         p_path = pathlib.Path(args.prompt_file).resolve()
-        prompt_check = analyze_prompt(extract_active_prompt_text(p_path), std)
+        prompt_check = analyze_prompt(extract_active_prompt_text(p_path), std, motion_type=args.motion_type)
         if not prompt_check["passed"]:
-            errors.append(f"Prompt file failed Gate 0 budget/negation check: {p_path} -> {prompt_check}")
+            errors.append(f"Prompt file failed Gate 0 budget/anti-static/kinematic check: {p_path} -> {prompt_check}")
 
     report = {
         "standards_path": str(STANDARDS_PATH),
@@ -1165,15 +1234,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_ins.add_argument("--output", help="Optional explicit JSON report path.")
     p_ins.set_defaults(func=cmd_inspect_exercise)
 
-    p_prm = sub.add_parser("check-prompt", help="Validate prompt word budget (110-180) and negation limits.")
+    p_prm = sub.add_parser("check-prompt", help="Validate prompt word budget (110-180), anti-static anchors, and kinematic pillars.")
     p_prm.add_argument("--file", help="Path to prompt.txt file.")
     p_prm.add_argument("--text", help="Raw prompt string.")
+    p_prm.add_argument("--motion-type", choices=("locomotion", "dynamic", "static"), default="dynamic", help="Exercise motion class for anti-static & kinematic validation.")
     p_prm.add_argument("--output", help="Optional explicit JSON report path.")
     p_prm.set_defaults(func=cmd_check_prompt)
 
     p_syn = sub.add_parser("check-sync", help="Cross-check consistency across standards.json, skill docs, PLAYBOOK, and prompt.")
     p_syn.add_argument("--playbook", help="Optional path to PLAYBOOK-PRODUCCION.md.")
     p_syn.add_argument("--prompt-file", help="Optional active Gate 0 prompt.txt to validate simultaneously.")
+    p_syn.add_argument("--motion-type", choices=("locomotion", "dynamic", "static"), default="dynamic", help="Motion type when validating --prompt-file.")
     p_syn.add_argument("--output", help="Optional explicit JSON report path.")
     p_syn.set_defaults(func=cmd_check_sync)
 

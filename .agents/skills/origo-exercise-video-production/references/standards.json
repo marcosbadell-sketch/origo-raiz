@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.3.0",
   "scope": "all_origo_exercises_113_plus",
   "flow_model_video": "Omni 1.2 Flash",
   "flow_model_image": "Nano Banana 3",
@@ -16,7 +16,42 @@
   "prompt_words_with_start_frame_min": 110,
   "prompt_words_with_start_frame_max": 180,
   "prompt_max_negation_hits": 2,
+  "prompt_forbidden_static_anchors": [
+    "\\b(?:exact\\s+)?same\\s+position\\b",
+    "\\bin\\s+place\\b",
+    "\\bon\\s+the\\s+spot\\b",
+    "\\bstationary\\b",
+    "\\bcentered\\b",
+    "\\bremains?\\s+(?:in\\s+the\\s+)?(?:center|middle|fixed|still|motionless)\\b",
+    "\\b(?:keeps?|stays?)\\s+(?:hands?|feet|body|hips?)\\s+(?:fixed|still|motionless)\\b",
+    "\\bshort\\s+\\d+\\s*cm\\b",
+    "\\bwithout\\s+moving\\b",
+    "\\bmatching\\s+the\\s+start\\s+frame\\b"
+  ],
+  "prompt_kinematic_pillars": {
+    "limbs_and_supports": [
+      "hand", "hands", "palm", "palms", "arm", "arms", "foot", "feet", "forefoot",
+      "toe", "toes", "heel", "heels", "leg", "legs", "knee", "knees", "hip", "hips",
+      "shoulder", "shoulders", "torso", "spine", "chest", "pelvis", "elbow", "elbows"
+    ],
+    "weight_transfer_and_contact": [
+      "weight", "shift", "shifts", "shifting", "transfer", "transfers", "transferring",
+      "load", "loads", "loading", "lift", "lifts", "lifting", "reach", "reaches", "reaching",
+      "plant", "plants", "planting", "press", "presses", "pressing", "push", "pushes", "pushing",
+      "pull", "pulls", "pulling", "drive", "drives", "driving", "propel", "propels", "propelling",
+      "support", "supports", "roll", "rolls", "rolling", "extend", "extends", "rotate", "rotates"
+    ],
+    "locomotion_progression": [
+      "forward", "backward", "rightward", "leftward", "across", "along", "through",
+      "edge", "border", "past", "beyond", "meter", "meters", "stride", "strides",
+      "step", "steps", "stepping", "crawl", "crawls", "crawling", "walk", "walks",
+      "advance", "advances", "advancing", "travel", "travels", "traveling", "glide", "glides"
+    ]
+  },
   "border_psnr_min_db": 34.0,
+  "start_frame_min_open_runway_pct": 50.0,
+  "start_frame_reedit_scope": "per_exercise_on_demand",
+  "spatial_priority": "inside_mat_margins_first_no_artificial_exit",
   "locomotion_travel_pass_pct": 25.0,
   "locomotion_travel_warn_pct": 15.0,
   "splice_ssim_min": 0.97,

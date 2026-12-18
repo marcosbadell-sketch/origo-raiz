@@ -1,6 +1,6 @@
 # Playbook General de Prompting (`Omni 1.2 Flash`) y Plantilla Universal Gate 0
 
-> Constantes oficiales centralizadas en [standards.json](./standards.json) y validadas automáticamente por `scripts/audit_clip.py check-prompt` y `check-sync`. Aplicable a **todos los ejercicios (`1..113+`)** de `origo-app/src/data/guides/*.ts`.
+> Constantes oficiales, patrones de anclaje estático prohibidos y pilares cinemáticos centralizados en [standards.json](./standards.json) y validados automáticamente por `scripts/audit_clip.py check-prompt` y `check-sync`. Aplicable a **todos los ejercicios (`1..113+`)** de `origo-app/src/data/guides/*.ts`.
 
 ## 1. Parámetros Oficiales en Google Flow
 
@@ -16,40 +16,47 @@
 
 ## 2. Reglas Universales de Redacción de Prompts cuando Existe `Inicio` (`start-frame.jpg`)
 
-### A. Presupuesto estricto: `110–180 palabras`
-Cuando `Inicio = start-frame.jpg` está adjuntado en `Vídeo -> Fotogramas`, la imagen **ya fija** la identidad del atleta (`torso desnudo`, pantalón corto grafito mate con ribete ámbar sutil, descalzo), el equipamiento, el estudio `#161618` y la iluminación.
-- **1 frase breve de anclaje (~25–35 palabras):** cámara fija en trípode + ángulo + confirmación literal de la postura y posición visibles en `start-frame.jpg`.
-- **~80 % del presupuesto (~85–145 palabras):** cinemática observable pura — extremidades que se mueven, orden articular, ritmo e **hitos espaciales concretos** en el tatami y/o suelo oscuro exterior.
-- Validar siempre con `audit_clip.py check-prompt` antes de mostrar Gate 0.
+### A. `start-frame.jpg` es solo `t = 0.0 s` — NUNCA un ancla posicional estática
+Cuando `Inicio = start-frame.jpg` está adjuntado en `Vídeo -> Fotogramas`:
+- La imagen **ya fija** la identidad del atleta (`torso desnudo`, pantalón corto grafito mate con ribete ámbar sutil, descalzo), el equipamiento, el estudio `#161618` y la pose instantánea únicamente en **`t = 0.0 s`**.
+- **Prohibido** reforzar la foto como una jaula estática (*«matching the start frame»*, *«exact same position»*, *«centered»*, *«stationary»*, *«in place»*): esas fórmulas disparan el sesgo de centrado de `Omni 1.2 Flash` y convierten locomociones reales en amagos o microajustes en el sitio.
+- **`Gate 0A` previo y por ejercicio (NO masivo):** en todo ejercicio con traslación o desplazamiento, **antes de redactar o aprobar Gate 0 de vídeo**, revisar `<exercise-dir>/start-frame.jpg` únicamente para ese ejercicio (sin rehacer de golpe los existentes). Priorizar que el desplazamiento se aprecie con claridad **dentro de los márgenes de la esterilla/tatami** (evitando salidas artificiales al suelo exterior si no son necesarias). Si el atleta está centrado o deja `< 50 %` de pista útil, activar automáticamente `Gate 0A` (`Nano Banana 3`, `16:9`, `x1`, **`0 puntos`**) desplazándolo al borde de partida correcto con margen legible en la esterilla; y, si aplica en locomoción, **`Gate 0B`** (`end-frame.jpg` en el borde opuesto a `0 pts`) validando el par con `audit_clip.py compare-keyframes`.
 
-### B. Paridad estricta con `start-frame.jpg` (Cero contradicciones)
+### B. Presupuesto estricto: `110–180 palabras`
+- **1 frase breve de arranque en `t = 0.0 s` (~20–30 palabras):** plano fijo en trípode + orientación/postura instantánea en `t = 0.0 s`.
+- **~80 % del presupuesto (~90–150 palabras):** cinemática observable pura — **secuencia articular, transferencia de peso, despegue y apoyo limpio de extremidades, propulsión del tronco sobre los apoyos fijos e hitos espaciales reales**.
+- Validar siempre con `audit_clip.py check-prompt --motion-type <locomotion|dynamic|static>` antes de presentar Gate 0.
+
+### C. Paridad instantánea con `start-frame.jpg` en `t = 0.0 s` (Cero contradicciones)
 Inspeccionar siempre `<exercise-dir>/start-frame.jpg` antes de redactar:
-- Describir el estado **literal** del fotograma 0 (altura real de rodillas/cadera, manos apoyadas o elevadas, posición exacta en el tatami). Nunca pedir una transición desde un estado que no existe en `start-frame.jpg`.
-- Referirse siempre a las extremidades según la **perspectiva real de cámara** (*near right / far left*, etc.) para evitar cruces erróneos.
+- Confirmar la altura/apoyo literal visible en `t = 0.0 s` (p. ej. si las rodillas ya flotan a 3 cm, arrancar desde esa suspensión sin pedir despegarlas desde el suelo).
+- Nombrar siempre las extremidades según la **perspectiva real de cámara** (*near right / far left*, etc.) para mantener coordinación contralateral o unilateral sin cruces falsos.
 
-### C. Redacción 100 % positiva (`<= 2` negaciones máximo) y libertad espacial
-- **Prohibido encadenar negaciones o restricciones rígidas** (`zero...`, `never...`, `do not...`, `short 15 cm`, pausas estáticas largas): en `Omni 1.2 Flash` sobre-anclan el cuerpo al fotograma inicial, congelan apoyos o inducen morphing en giros 3D.
-- **Describir en positivo la calidad del gesto:** trayectoria fluida, plano horizontal/vertical estable, coordinación contralateral o secuencial clara, y aterrizaje suave.
-- **Declarar libertad espacial cuando exista traslación o apertura:** autorizar explícitamente alcanzar los bordes del tatami y pisar el suelo oscuro técnico exterior si la amplitud natural del gesto lo pide (evita patinazos artificiales *skidding*).
+### D. Mecánica Observable Obligatoria y Redacción Positiva (`<= 2` negaciones)
+Todo prompt de ejercicio dinámico o de locomoción debe expresar de forma **100 % observable y positiva** los 3 pilares cinemáticos verificados por `audit_clip.py check-prompt`:
+1. **Extremidades y apoyos concretos:** qué mano(s), pie(s), rodilla(s), cadera u hombros soportan carga y cuáles se desplazan.
+2. **Transferencia de peso y ciclo de apoyo real:** *«shifts weight onto... lifts... reaches forward... plants firmly... propels/pulls torso and hips forward over the planted support»* — describir cómo el cuerpo pasa **por encima del apoyo fijo** (eliminando el efecto cinta de correr y el patinazo *skidding*).
+3. **Progresión espacial continua (en locomoción y desplazamientos):** cruce real de un borde al borde opuesto **priorizando mantenerse con claridad dentro de los márgenes del tatami** (evitando salidas artificiales si no son necesarias, y usando el suelo oscuro exterior solo si la amplitud biomecánica real lo exige), sin pausas rígidas ni encajonamiento en el centro.
 
-### D. Estructura Temporal Estándar en 3 Bloques (`10 s`) Alineada con `step_cue_times_sec`
+### E. Estructura Temporal Estándar en 3 Bloques (`10 s`) Alineada con `step_cue_times_sec`
 
 1. **Plantilla para Clip Simétrico (`1 × 10 s`, ciclo completo):**
-   - **Bloque 1 (`0.0s–0.8s`):** arranque limpio desde el estado literal de `start-frame.jpg` (ancla los cues iniciales de postura).
-   - **Bloque 2 (`0.8s–5.4s`):** fase principal completa hasta el pico técnico o punto de máxima amplitud (ancla los cues intermedios).
-   - **Bloque 3 (`5.4s–10.0s`):** retorno controlado y asentamiento estable en la postura base (ancla los cues de vuelta/cierre).
+   - **Bloque 1 (`0.0s–0.6s`):** transferencia de peso inicial desde `t = 0.0 s` iniciando el gesto.
+   - **Bloque 2 (`0.6s–5.4s`):** ejecución articular completa hasta el pico técnico o máxima amplitud.
+   - **Bloque 3 (`5.4s–10.0s`):** retorno controlado y apoyo estable final.
 2. **Plantilla para Clip Bilateral (`2 × 10 s → 20 s` — Clip 1 de 2 y Clip 2 de 2):**
-   - **Bloque 1 (`0.0s–0.8s`):** arranque sereno desde el fotograma inicial del clip (`start-frame.jpg` en Clip 1; postura neutra o `f239` de Clip 1 en Clip 2).
-   - **Bloque 2 (`0.8s–9.2s`):** ejecución amplia, pausada y completa de **un único lado (Sub-patrón B1)** o **un único sentido de recorrido (Sub-patrón B2)** hasta su hito espacial inequívoco, sin prisa ni compresión.
-   - **Bloque 3 (`9.2s–10.0s`):** asentamiento estable y limpio en la postura final para garantizar un empalme invisible (`f239 ↔ f0` o crossfade `0,35 s`) con el otro clip.
+   - **Bloque 1 (`0.0s–0.6s`):** transferencia de peso inicial desde `t = 0.0 s` (`start-frame.jpg` en Clip 1; postura neutra o `f239` de Clip 1 en Clip 2).
+   - **Bloque 2 (`0.6s–9.4s`):** ejecución amplia, fluida y sin prisas de **un único lado (Sub-patrón B1)** o **un único sentido de avance/retroceso (Sub-patrón B2)** detallando apoyos, transferencia de peso y progresión espacial real de borde a borde.
+   - **Bloque 3 (`9.4s–10.0s`):** apoyo limpio y estable en el punto de llegada para permitir empalme sin cortes con el otro clip.
 
-### E. Catálogo Universal de Antipatrones Prohibidos
-| Antipatrón | Fallo que provoca en `Omni 1.2 Flash` | Corrección estándar |
+### F. Catálogo Universal de Antipatrones Prohibidos (Verificados por `audit_clip.py check-prompt`)
+| Antipatrón prohibido | Fallo biomecánico en `Omni 1.2 Flash` | Corrección obligatoria |
 | :--- | :--- | :--- |
-| Apelmazar ambos lados (o ida+giro+vuelta) en `10 s` | Movimientos apresurados, incompletos o congelados | Aplicar regla bilateral **`2 × 10 s → 20 s`** (1 clip por lado o sentido) |
-| Superar `180` palabras o acumular `> 2` negaciones | Sobre-ancla a `start-frame.jpg`, congela apoyos o genera morphing | Presupuesto **`110–180` palabras** validado por `check-prompt` y redacción positiva |
-| Contradecir la postura de `start-frame.jpg` | Salto inicial brusco o doble postura en `0–1 s` | Verificar `<exercise-dir>/start-frame.jpg` y describir exactamente lo visible |
-| Exigir «quedarse dentro del tatami» en gestos amplios | Patinazo lateral (*skidding*) o pasos microscópicos | Dar permiso explícito para cruzar bordes y pisar el suelo oscuro del estudio |
+| Usar *«exact same position»*, *«same position»*, *«in place»*, *«stationary»*, *«centered»* o *«matching the start frame»* | Ancla el cuerpo al fotograma 0 y produce amagos/microajustes en el sitio sin avance real | Tratar la foto solo como `t = 0.0 s` y describir traslación real de borde a borde |
+| Decir vagamente *«moves hand and foot together»* sin transferencia de peso ni propulsión del torso | Extremidades que se levantan y bajan en el mismo punto sin desplazar la masa corporal | Describir **transferencia de peso → despegue → alcance → apoyo firme → avance del torso/cadera sobre el apoyo** |
+| Partir desde un `start-frame.jpg` con el atleta centrado o pista `< 50 %` | Recorrido recortado; el modelo frena y rebota hacia el centro | **Reedición obligatoria de `start-frame.jpg`** desde el borde de salida (`0 pts`, Gate 0) y, si locomoción lo exige, `Fin = end-frame.jpg` en borde opuesto (`0 pts`) validado con `compare-keyframes` |
+| Apelmazar dos lados o ida+vuelta en `10 s` | Movimientos atropellados o incompletos | Aplicar regla bilateral **`2 × 10 s → 20 s`** (1 clip por lado o sentido) |
+| Superar `180` palabras o acumular `> 2` negaciones (`zero...`, `never...`, `without moving`, `short 15 cm`) | Congela extremidades de apoyo o provoca morphing / patinazo | Presupuesto **`110–180` palabras** validado por `check-prompt`, `<= 2` negaciones y redacción positiva |
 
 ---
 
@@ -58,19 +65,20 @@ Inspeccionar siempre `<exercise-dir>/start-frame.jpg` antes de redactar:
 Presentar **siempre** esta ficha rellena al usuario y esperar su **OK explícito** antes de generar cualquier activo:
 
 ```markdown
-### Gate 0 — Ficha de Validación de Prompt (`<NN-id>` — `<Tipo: Vista 360° | Keyframe | Simétrico 1×10 s | Bilateral Clip 1 de 2 (10 s) | Bilateral Clip 2 de 2 (10 s)>`)
+### Gate 0 — Ficha de Validación de Prompt (`<NN-id>` — `<Tipo: Vista 360° | Gate 0A Start-Frame | Gate 0B End-Frame | Simétrico 1×10 s | Bilateral Clip 1 de 2 (10 s) | Bilateral Clip 2 de 2 (10 s)>`)
 
 - **Guía SSOT y clasificación:** `<origo-app/src/data/guides/<archivo>.ts>` (`<N>` pasos) · `<Arquetipo A–F>` · `<Simétrico 1×10 s | Bilateral 2×10 s → 20 s (Sub-patrón B1/B2)>`
-- **Equipamiento visible y paridad inicial:**
-  - Equipamiento real en plano: `<lista desde catalog/*.ts>` + libertad de uso del suelo técnico oscuro exterior si aplica.
-  - Estado literal visible en `<exercise-dir>/start-frame.jpg`: `<posición en tatami, orientación, altura/apoyo de extremidades, anatomía de manos/pulgares/pies>`.
+- **Equipamiento visible, `Gate 0A` (revisión/reedición obligatoria del borde de partida por ejercicio, NO masivo) y vista 360°:**
+  - Equipamiento real en plano: `<lista desde catalog/*.ts>` + prioridad de recorrido legible dentro de los márgenes del tatami (sin salidas artificiales si no son necesarias; suelo oscuro exterior solo si la amplitud biomecánica lo exige).
+  - **`Gate 0A` — Revisión de `<exercise-dir>/start-frame.jpg` (pista libre `>= 50 %`):** `<APTO desde borde de salida con margen legible | ACTIVA GATE 0A: reedición obligatoria a 0 pts en Nano Banana 3 para este ejercicio (NO masivo) porque está centrado o sin margen útil>`.
+  - **`Gate 0B` — Anclaje de llegada (`Fin = end-frame.jpg`, `0 pts`):** `<No necesario | Activado en locomoción + validación previa con audit_clip.py compare-keyframes>`.
   - Vista 360° correspondiente (`character-bible-360.md`): `<archivo de vista y estado>`.
-  - *(Si aplica reintento)* Diagnóstico previo (`audit_clip.py`): `<métrica/causa>` → `<corrección aplicada>`.
+  - *(Si aplica reintento)* Diagnóstico previo (`audit_clip.py`): `<métrica/causa>` → `<corrección biomecánica aplicada>`.
 - **Plan biomecánico y espacial (español):**
-  - **Recorrido y libertad espacial:** punto de salida, hito espacial de llegada (borde opuesto del tatami o suelo oscuro exterior) y enlace con Clip 2 si es bilateral (`2 × 10 s → 20 s`).
-  - **Secuencia en 3 bloques (`10 s`):** `0,0–0,8 s` → `0,8–5,4 s` / `0,8–9,2 s` → cierre estable.
+  - **Mecánica observable (transferencia de peso, apoyos y progresión):** cómo carga peso, qué extremidad despega/alcanza/apoya y cómo avanza el tronco de borde a borde (y enlace con Clip 2 si es `2 × 10 s → 20 s`).
+  - **Secuencia en 3 bloques (`10 s`):** `0,0–0,6 s` → `0,6–5,4 s` / `0,6–9,4 s` → cierre estable.
   - **Mapa de cues Fase 1 previsto (`step_cue_times_sec` sobre los `10 s` o `20 s` finales):** lista numerada `1..N` en correspondencia 1-a-1 con `step_summaries` de la guía.
-- **Validación automática previa (`audit_clip.py check-prompt`):** `<W> palabras` (presupuesto `110–180`), `<K>` negaciones (`<= 2`), `passed: true`.
+- **Validación automática previa (`audit_clip.py check-prompt`):** `<W> palabras` (`110–180`), `<K>` negaciones (`<= 2`), `0` anclajes estáticos, `3/3` pilares cinemáticos (`passed: true`).
 - **Criterios de auditoría post-render (`standards.json`):** `min_border_psnr_db >= 34 dB`, `<peak_travel_x_pct >= 25 % si Arquetipo A>`, `4 fps` sin morphing ni patinazo, `<empalme SSIM >= 0,97 / PSNR >= 40 dB o xfade 0,35 s si 2×10 s>`.
 - **Configuración en Flow:** `Vídeo -> Fotogramas` (o `Imagen`) · **`Omni 1.2 Flash`** (o `Nano Banana 3`) · **`16:9`** · **`720p`** (o `2K`) · **`10 s`** · **`x1`**
 - **Activos adjuntos:** `Inicio/Ref = <tarjeta exacta en Flow>` · `Fin = <tarjeta exacta o vacío>`
@@ -82,7 +90,7 @@ Presentar **siempre** esta ficha rellena al usuario y esperar su **OK explícito
 <PROMPT EXACTO VALIDADO POR check-prompt>
 ```
 
-¿Me das tu **OK** a esta Ficha Gate 0 (o quieres ajustar algún detalle antes de abrir Google Flow)?
+¿Me das tu **OK** a esta Ficha Gate 0 (o quieres ajustar algún detalle antes de tocar Google Flow)?
 ```
 
 ---

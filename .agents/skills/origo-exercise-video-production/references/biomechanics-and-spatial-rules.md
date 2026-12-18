@@ -2,15 +2,19 @@
 
 > Todos los umbrales numéricos de este documento tienen su fuente única en [standards.json](./standards.json) y son verificados automáticamente por `scripts/audit_clip.py`.
 
-## 1. Manifiesto Universal de Libertad de Movimiento
+## 1. Manifiesto Universal de Libertad de Movimiento y `start-frame.jpg` como `t = 0.0 s`
 1. **El cuerpo manda, el tatami acompaña:** en los `113+` ejercicios del catálogo ORIGO, la amplitud biomecánica real descrita en `origo-app/src/data/guides/*.ts` manda sobre cualquier preferencia estética de permanecer centrado en la esterilla.
-2. **Libertad explícita sobre tatami ancho y suelo técnico oscuro:**
-   - En cualquier ejercicio con desplazamiento, zancada amplia, rodamiento o transición, el atleta puede **empezar en un borde extremo del tatami (o en el suelo oscuro colindante)** y **terminar en el borde opuesto o salir limpiamente fuera del tatami** si la amplitud natural del gesto lo pide.
-   - Nunca encerrar el movimiento dentro del centro del tatami ni incentivar patinazos (*skidding*) artificiales.
-3. **Cámara fija en trípode con encuadre suficiente (*Wide Locked Tripod*):**
+2. **`start-frame.jpg` define `t = 0.0 s`, JAMÁS una jaula estática:**
+   - El fotograma inicial fija la identidad, el estudio y la pose instantánea en `t = 0.0 s`, pero **NO debe forzar al atleta a quedarse centrado ni pegado a la posición de la foto durante los `10 s`**.
+   - **Prioridad espacial (dentro del tatami primero):** en todo ejercicio con traslación o desplazamiento, **priorizar que el desplazamiento se aprecie con claridad dentro de los márgenes de la esterilla/tatami ancho**, partiendo desde el borde de partida con margen legible y avanzando hacia el borde opuesto, **evitando salidas artificiales al suelo exterior si no son necesarias**. Solo usar el suelo técnico oscuro colindante cuando la amplitud biomecánica real del gesto exceda el tatami.
+   - **`Gate 0A` obligatorio por ejercicio (NO masivo) antes de vídeo:** antes de redactar o aprobar Gate 0 de vídeo, revisar `<exercise-dir>/start-frame.jpg` **únicamente para el ejercicio en curso** (nunca rehacer de golpe los `start-frame.jpg` existentes). Si el personaje aparece centrado o deja **`< 50 %` de pista libre** en el sentido del recorrido, activar automáticamente **`Gate 0A`**: reeditar/reencuadrar `start-frame.jpg` (`Nano Banana 3`, `16:9`, `x1`, **`0 puntos`**, previa validación Gate 0) desplazándolo al borde de partida correcto con margen legible en la esterilla.
+   - **`Gate 0B` — Anclaje de llegada (`end-frame.jpg`, `0 puntos`) cuando el sesgo de centrado lo exija:** en ejercicios de locomoción donde `Fin = vacío` tienda a retener al atleta en el centro, generar también `end-frame.jpg` en el borde opuesto (priorizando quedar con margen legible dentro del tatami, `0 puntos`, previa validación Gate 0) y validar el par con `audit_clip.py compare-keyframes` (`border_psnr_db >= 34 dB` y `abs_shift_x_pct >= 25 %`) antes de lanzar el vídeo.
+3. **Biomecánica locomotora y transferencia de peso reales (cero amagos en el sitio):**
+   - Todo ejercicio dinámico debe mostrar **transferencia de peso observable**, **despegue limpio de la extremidad que avanza**, **apoyo firme y silencioso en el punto nuevo** y **tracción/propulsión del tronco y la cadera sobre ese apoyo fijo** (impidiendo microajustes en el sitio o patinazos *skidding*).
+4. **Cámara fija en trípode con encuadre suficiente (*Wide Locked Tripod*):**
    - Cero *pan*, *tilt* o *zoom* (`min_border_psnr_db >= 34 dB` a lo largo de todo el clip).
    - Abrir el encuadre cuanto sea necesario para dar pista real a izquierda/derecha y techo libre suficiente sobre la coronilla en saltos o barras.
-4. **Desplazamiento real cuantificado en locomoción:**
+5. **Desplazamiento real cuantificado en locomoción:**
    - En ejercicios con traslación horizontal del cuerpo (Arquetipo A), el pico de desplazamiento respecto a `t = 0` debe cumplir **`peak_travel_x_pct >= 25 %`** del ancho del encuadre (**`PASS`**); entre **`15 %` y `24,9 %`** es **`WARN`** (revisión estricta en `4 fps`); por debajo de **`15 %`** es **`FAIL_STATIC`** (rechazo inmediato).
 
 ---
@@ -42,8 +46,8 @@ Clasificar siempre cada ejercicio en uno de estos 6 arquetipos antes de redactar
 
 ### Arquetipo A — Locomoción, Gateos y Acarreos
 - **Patrón:** desplazamiento horizontal continuo del centro de masa (gateos bajos/cuadrúpedos, marchas de oso/lagarto/mono, transiciones con avance, acarreos de carga irregular, empuje/arrastre de trineo o marchas en cuesta).
-- **Cámara y espacio:** perfil lateral 90° o 3/4 amplio en trípode fijo, saliendo cerca de un borde extremo con pista generosa hasta el borde opuesto y permiso explícito para rebasar el tatami sobre el suelo oscuro.
-- **Estructura típica:** `2 × 10 s → 20 s` (Sub-patrón B2 avance/retroceso o B1 por lado) o `1 × 10 s` si es desplazamiento estrictamente simétrico en un sentido; exigir `peak_travel_x_pct >= 25 %`.
+- **Cámara y espacio:** perfil lateral 90° o 3/4 amplio en trípode fijo; ejecutar **`Gate 0A` por ejercicio (NO masivo)** para revisar/reeditar `start-frame.jpg` (`0 pts`) y partir desde el borde de salida con **`>= 50 %` de pista libre delante**, priorizando que el recorrido completo se lea con claridad dentro de los márgenes del tatami y evitando salidas artificiales si no son necesarias (usando el suelo oscuro exterior solo si la amplitud real lo pide).
+- **Estructura típica:** `2 × 10 s → 20 s` (Sub-patrón B2 avance/retroceso o B1 por lado) o `1 × 10 s` si es desplazamiento estrictamente simétrico en un sentido; exigir `peak_travel_x_pct >= 25 %`. Cuando el sesgo de centrado de `Omni 1.2 Flash` lo haga necesario, activar **`Gate 0B`** anclando `Fin` con **`end-frame.jpg` en el borde opuesto (`0 pts`)** y verificar el par con `audit_clip.py compare-keyframes` antes de gastar créditos de vídeo.
 
 ### Arquetipo B — Rodamientos 3D y Levantamientos desde Suelo
 - **Patrón:** rotaciones completas del tronco (supino↔prono) o levantamientos progresivos suelo→rodilla→de pie con carga o sin carga.
