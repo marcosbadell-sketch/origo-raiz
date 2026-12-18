@@ -276,8 +276,41 @@ def extract_active_prompt_text(path: pathlib.Path) -> str:
     return " ".join(lines)
 
 
+def detect_end_anchored_from_prompt_file(path: pathlib.Path) -> bool:
+    for ln in path.read_text(encoding="utf-8").splitlines():
+        s = ln.strip()
+        if not s.startswith("#"):
+            continue
+        m = re.search(r"(?:\|\s*|\b)Fin\s*=\s*([^|\n]+)", s, flags=re.IGNORECASE)
+        if m:
+            val = m.group(1).strip().lower()
+            if val and not re.match(r"^(?:vac[ií]o|none|empty|sin\s+fin|null|-)\b", val):
+                return True
+    return False
+
+
+_WORD_NUMBERS = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+}
+
+
 def analyze_prompt(
-    text: str, standards: dict[str, object], motion_type: str = "dynamic"
+    text: str,
+    standards: dict[str, object],
+    motion_type: str = "dynamic",
+    end_anchored: bool = False,
+    coordination: str = "auto",
 ) -> dict[str, object]:
     words = re.findall(r"\S+", text.strip())
     word_count = len(words)
@@ -312,6 +345,137 @@ def analyze_prompt(
     has_transfer = len(pillar_matches.get("weight_transfer_and_contact", [])) >= 2
     has_progression = len(pillar_matches.get("locomotion_progression", [])) >= 2
 
+    # 1) Single laterality vocabulary per prompt (camera near/far vs anatomical left/right)
+    cam_tokens = [str(t) for t in standards.get("laterality_camera_system_tokens", ["near", "far", "foreground", "background"])]
+    anat_tokens = [str(t) for t in standards.get("laterality_anatomical_system_tokens", ["left", "right"])]
+    limb_nouns = [str(t) for t in standards.get("laterality_limb_nouns", ["hand", "palm", "arm", "foot", "forefoot", "toe", "toes", "leg", "knee", "hip", "shoulder"])]
+    cam_re = "|".join(re.escape(t) for t in cam_tokens)
+    anat_re = "|".join(re.escape(t) for t in anat_tokens)
+    limb_re = "|".join(re.escape(t) for t in limb_nouns)
+
+    hybrid_pat = re.compile(
+        rf"\b(?:(?:{cam_re})\s+(?:{anat_re})|(?:{anat_re})\s+(?:{cam_re}))\s+(?:{limb_re})\b",
+        flags=re.IGNORECASE,
+    )
+    cam_limb_pat = re.compile(
+        rf"\b(?:{cam_re})(?:\s+(?:{anat_re}))?\s+(?:{limb_re})\b"
+        rf"|\b(?:his|her|their|the\s+athlete(?:'s)?)\s+(?:{cam_re})\s+side\b",
+        flags=re.IGNORECASE,
+    )
+    anat_limb_pat = re.compile(
+        rf"\b(?:{anat_re})(?:\s+(?:{cam_re}))?\s+(?:{limb_re})\b"
+        rf"|\b(?:his|her|their|the\s+athlete(?:'s)?)\s+(?:{anat_re})\s+side\b",
+        flags=re.IGNORECASE,
+    )
+    hybrid_hits = [m.group(0).lower() for m in hybrid_pat.finditer(text)]
+    cam_limb_hits = [m.group(0).lower() for m in cam_limb_pat.finditer(text)]
+    anat_limb_hits = [m.group(0).lower() for m in anat_limb_pat.finditer(text)]
+    laterality_mixed = bool(hybrid_hits) or (bool(cam_limb_hits) and bool(anat_limb_hits))
+    if laterality_mixed:
+        detected_laterality = "mixed"
+    elif cam_limb_hits:
+        detected_laterality = "near_far"
+    elif anat_limb_hits:
+        detected_laterality = "left_right"
+    else:
+        detected_laterality = "none"
+
+    # 2) Coordination mode detection (auto | contralateral | unilateral | symmetric)
+    if coordination == "auto":
+        if re.search(
+            r"\b(?:contralateral|diagonal|diagonally|crawl|crawls|crawling|quadruped|all\s+fours|bird[- ]?dog|opposite\s+(?:hand|palm|arm|foot|forefoot|leg|knee))\b",
+            text,
+            flags=re.IGNORECASE,
+        ):
+            effective_coordination = "contralateral"
+        elif cam_limb_hits or anat_limb_hits or re.search(
+            r"\b(?:unilateral|single[- ]leg|single[- ]arm|one[- ]arm|one[- ]leg)\b",
+            text,
+            flags=re.IGNORECASE,
+        ):
+            effective_coordination = "unilateral"
+        else:
+            effective_coordination = "symmetric"
+    else:
+        effective_coordination = coordination
+
+    laterality_ok = not laterality_mixed
+
+    # 3) Diagonal pair coupling & cadence (3-4 broad cycles in 10 s for contralateral)
+    c_min = int(standards.get("contralateral_cycles_per_10s_min", 3))
+    c_max = int(standards.get("contralateral_cycles_per_10s_max", 4))
+    diagonal_required = bool(standards.get("contralateral_diagonal_pair_required", True))
+    is_contralateral = effective_coordination == "contralateral"
+
+    upper = r"(?:hand|palm|arm)"
+    lower = r"(?:foot|forefoot|toes?|leg|knee)"
+    poss = r"(?:(?:his|her|their)\s+)?"
+    diag_pair_pat = re.compile(
+        rf"\b(?:"
+        rf"(?:indivisible\s+)?(?:diagonal|contralateral)\s+pairs?"
+        rf"|opposite\s+{upper}\s+and\s+{poss}{lower}"
+        rf"|opposite\s+{lower}\s+and\s+{poss}{upper}"
+        rf"|(?:near|foreground|closer|camera-side)\s+{upper}\s+and\s+{poss}(?:far|background|farther|away-side)\s+{lower}"
+        rf"|(?:far|background|farther|away-side)\s+{upper}\s+and\s+{poss}(?:near|foreground|closer|camera-side)\s+{lower}"
+        rf"|left\s+{upper}\s+and\s+{poss}right\s+{lower}"
+        rf"|right\s+{upper}\s+and\s+{poss}left\s+{lower}"
+        rf")\b",
+        flags=re.IGNORECASE,
+    )
+    simul_pat = re.compile(
+        r"\b(?:(?:exact\s+)?same\s+instant|simultaneously|simultaneous|in\s+unison|at\s+once|"
+        r"locked\s+together|together\s+as\s+(?:one|a\s+single(?:\s+unit)?)|"
+        r"indivisible\s+(?:diagonal\s+)?pair|as\s+one\s+(?:unit|diagonal\s+pair))\b",
+        flags=re.IGNORECASE,
+    )
+    num_words_re = "|".join(_WORD_NUMBERS.keys())
+    cycle_pat = re.compile(
+        rf"\b(\d+|{num_words_re})\s+(?:(?:[\w,-]+)\s+){{0,3}}(?:cycles?|strides?|diagonal\s+(?:steps?|pairs?)|contralateral\s+(?:steps?|pairs?))\b",
+        flags=re.IGNORECASE,
+    )
+    diagonal_pair_hits = [m.group(0).lower() for m in diag_pair_pat.finditer(text)]
+    simultaneity_hits = [m.group(0).lower() for m in simul_pat.finditer(text)]
+    cycle_counts_found: list[dict[str, object]] = []
+    for m in cycle_pat.finditer(text):
+        raw_num = m.group(1).lower()
+        val = int(raw_num) if raw_num.isdigit() else _WORD_NUMBERS[raw_num]
+        cycle_counts_found.append({"count": val, "phrase": m.group(0)})
+
+    if is_contralateral and diagonal_required:
+        diagonal_pair_ok = len(diagonal_pair_hits) >= 1 and len(simultaneity_hits) >= 1
+        cadence_ok = all(c_min <= int(item["count"]) <= c_max for item in cycle_counts_found) if cycle_counts_found else True
+        diagonal_coupling_ok = diagonal_pair_ok and cadence_ok
+    else:
+        diagonal_pair_ok = True
+        cadence_ok = True
+        diagonal_coupling_ok = True
+
+    # 4) Rigid absolute travel distances when Fin (end-frame.jpg) is anchored
+    dist_policy = str(standards.get("prompt_rigid_distance_when_end_anchored", "forbid")).lower()
+    dist_pat = re.compile(
+        r"~?\b\d+(?:[.,–-]\d+)?\s*(?:meters?|metres?|centimeters?|centimetres?|millimeters?|millimetres?|inches?|yards?|m|cm|mm|ft)\b",
+        flags=re.IGNORECASE,
+    )
+    rigid_travel_hits: list[str] = []
+    postural_clearance_hits: list[str] = []
+    for m in dist_pat.finditer(text):
+        token = m.group(0)
+        before = text[max(0, m.start() - 36) : m.start()].lower()
+        after = text[m.end() : min(len(text), m.end() + 36)].lower()
+        is_postural = bool(
+            re.match(r"\s*(?:off|above|from|below)\s+(?:the\s+)?(?:mat|floor|ground|tatami|head|crown)\b", after)
+            or (re.search(r"\bknees?\s+(?:hovering|skimming|lifted|suspended)?\s*$", before) and re.match(r"\s*(?:off|above|low)\b", after))
+        )
+        if is_postural:
+            postural_clearance_hits.append(token)
+        else:
+            rigid_travel_hits.append(token)
+
+    if end_anchored and dist_policy == "forbid":
+        rigid_distances_ok = len(rigid_travel_hits) == 0
+    else:
+        rigid_distances_ok = True
+
     within_budget = w_min <= word_count <= w_max
     negations_ok = len(neg_matches) <= max_neg
     # For static/isometric holds, static anchors are advisory; for dynamic/locomotion, strictly forbidden.
@@ -324,11 +488,67 @@ def analyze_prompt(
         kinematics_ok = has_limbs
 
     warnings: list[str] = []
+    errors: list[str] = []
     if motion_type == "dynamic" and not has_progression:
         warnings.append("No directional travel/progression cue detected (OK if in-place sagittal/spinal exercise; required for locomotion).")
+    if not within_budget:
+        errors.append(f"Word count {word_count} outside budget [{w_min}, {w_max}].")
+    if not negations_ok:
+        errors.append(f"Too many negations ({len(neg_matches)} > {max_neg}): {neg_matches}.")
+    if not static_anchors_ok:
+        errors.append(f"Forbidden static-anchor phrases found: {static_anchor_hits}.")
+    if not kinematics_ok:
+        errors.append(f"Missing required kinematic pillars for motion_type='{motion_type}'.")
+    if laterality_mixed:
+        errors.append(
+            f"Mixed laterality vocabulary in prompt (use ONLY near/far OR left/right on limbs). "
+            f"hybrids={hybrid_hits}, near_far={cam_limb_hits}, left_right={anat_limb_hits}."
+        )
+    elif effective_coordination in ("contralateral", "unilateral") and detected_laterality == "none" and has_limbs:
+        warnings.append(
+            f"Coordination is '{effective_coordination}' without explicit limb laterality labels (near/far or left/right)."
+        )
+    if is_contralateral and diagonal_required:
+        if not diagonal_pair_ok:
+            errors.append(
+                "Contralateral prompt must couple opposite limbs as an indivisible diagonal pair moving in the same instant "
+                f"(pairs_found={diagonal_pair_hits}, simultaneity_found={simultaneity_hits})."
+            )
+        if not cadence_ok:
+            errors.append(
+                f"Contralateral cadence outside {c_min}–{c_max} broad cycles in 10 s: {cycle_counts_found}."
+            )
+        elif not cycle_counts_found:
+            warnings.append(f"No explicit cycle count stated (recommended: {c_min}–{c_max} broad diagonal cycles in 10 s).")
+    if rigid_travel_hits:
+        if end_anchored and dist_policy == "forbid":
+            errors.append(
+                f"Rigid absolute travel distances forbidden when Fin (end-frame.jpg) is anchored: {rigid_travel_hits}."
+            )
+        else:
+            warnings.append(
+                f"Absolute travel distances detected ({rigid_travel_hits}); omit if Fin (end-frame.jpg) is anchored."
+            )
+    if end_anchored and postural_clearance_hits:
+        warnings.append(
+            f"Postural clearance measurements found ({postural_clearance_hits}); prefer qualitative cues if already shown in start/end frames."
+        )
+
+    passed = (
+        within_budget
+        and negations_ok
+        and static_anchors_ok
+        and kinematics_ok
+        and laterality_ok
+        and diagonal_coupling_ok
+        and rigid_distances_ok
+    )
 
     return {
         "motion_type": motion_type,
+        "coordination_requested": coordination,
+        "coordination_effective": effective_coordination,
+        "end_anchored": end_anchored,
         "word_count": word_count,
         "budget_words": [w_min, w_max],
         "within_word_budget": within_budget,
@@ -338,6 +558,31 @@ def analyze_prompt(
         "negations_ok": negations_ok,
         "static_anchor_hits": static_anchor_hits,
         "static_anchors_ok": static_anchors_ok,
+        "laterality": {
+            "detected_system": detected_laterality,
+            "mixed": laterality_mixed,
+            "hybrid_hits": hybrid_hits,
+            "near_far_limb_hits": cam_limb_hits,
+            "left_right_limb_hits": anat_limb_hits,
+            "ok": laterality_ok,
+        },
+        "diagonal_coupling": {
+            "applicable": is_contralateral and diagonal_required,
+            "diagonal_pair_hits": diagonal_pair_hits,
+            "simultaneity_hits": simultaneity_hits,
+            "diagonal_pair_ok": diagonal_pair_ok,
+            "cycle_counts_found": cycle_counts_found,
+            "recommended_cycles_10s": [c_min, c_max],
+            "cadence_ok": cadence_ok,
+            "ok": diagonal_coupling_ok,
+        },
+        "rigid_distances": {
+            "policy_when_end_anchored": dist_policy,
+            "end_anchored": end_anchored,
+            "rigid_travel_hits": rigid_travel_hits,
+            "postural_clearance_hits": postural_clearance_hits,
+            "ok": rigid_distances_ok,
+        },
         "kinematic_pillars": {
             "limbs_and_supports_ok": has_limbs,
             "weight_transfer_and_contact_ok": has_transfer,
@@ -345,8 +590,9 @@ def analyze_prompt(
             "matched_terms": pillar_matches,
         },
         "kinematics_ok": kinematics_ok,
+        "errors": errors,
         "warnings": warnings,
-        "passed": within_budget and negations_ok and static_anchors_ok and kinematics_ok,
+        "passed": passed,
     }
 
 
@@ -1043,13 +1289,25 @@ def cmd_inspect_exercise(args: argparse.Namespace) -> None:
 
 def cmd_check_prompt(args: argparse.Namespace) -> None:
     std = load_standards()
+    end_anchored = args.end_anchored
     if args.file:
-        prompt_text = extract_active_prompt_text(pathlib.Path(args.file).resolve())
+        p_path = pathlib.Path(args.file).resolve()
+        prompt_text = extract_active_prompt_text(p_path)
+        if end_anchored is None:
+            end_anchored = detect_end_anchored_from_prompt_file(p_path)
     elif args.text:
         prompt_text = args.text.strip()
+        if end_anchored is None:
+            end_anchored = False
     else:
         raise ValueError("Provide --file or --text.")
-    res = analyze_prompt(prompt_text, std, motion_type=args.motion_type)
+    res = analyze_prompt(
+        prompt_text,
+        std,
+        motion_type=args.motion_type,
+        end_anchored=bool(end_anchored),
+        coordination=args.coordination,
+    )
     if args.output:
         out_path = pathlib.Path(args.output).resolve()
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1089,6 +1347,10 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
         "mat_margin_priority": r"dentro de los márgenes de la esterilla/tatami.*evitando salidas artificiales",
         "anti_static_anchor_phrases": r"same position.*in place|stationary.*centered",
         "observable_weight_transfer": r"transferencia de peso",
+        "single_laterality_vocabulary": r"vocabulario único de lateralidad.*near/far.*left/right|near/far.*left/right.*prohibiendo mezclarlos",
+        "diagonal_pair_coupling": r"par diagonal indivisible.*mismo instante",
+        "contralateral_cadence_3_4_cycles": r"3[–-]4`?\s*ciclos\s+amplios\s+en\s+`?10\s*s",
+        "no_rigid_distance_when_end_anchored": r"distancias absolutas rígidas.*(?:Fin|end-frame\.jpg)",
     }
     skill_checks: dict[str, bool] = {}
     for label, pattern in expected_tokens.items():
@@ -1107,6 +1369,7 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
         and re.search(r"NO masivo", gate0_template_match.group(0), flags=re.IGNORECASE)
         and re.search(r"start-frame\.jpg", gate0_template_match.group(0), flags=re.IGNORECASE)
         and re.search(r"compare-keyframes", gate0_template_match.group(0), flags=re.IGNORECASE)
+        and re.search(r"Vocabulario de lateralidad", gate0_template_match.group(0), flags=re.IGNORECASE)
     )
     skill_checks["gate0_template_start_frame_edge_review"] = gate0_template_ok
     if not gate0_template_ok:
@@ -1137,6 +1400,7 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
         "start_frame_runway_threshold": r"start_frame_min_open_runway_pct|>=\s*50\s*%|<\s*50\s*%",
         "splice_threshold": r"SSIM\s*>=\s*0[,.]9[78]|PSNR\s*>=\s*40\s*dB",
         "prompt_word_budget": r"110[–-]180\s*palabras",
+        "contralateral_cadence_threshold": r"\b3[–-]4`?\s*ciclos",
         "encoding_crf_or_scale": r"-crf\s*24|960[×x]540|<=\s*1024\s*KB",
     }
     playbook_duplication_hits: dict[str, list[str]] = {}
@@ -1150,9 +1414,20 @@ def cmd_check_sync(args: argparse.Namespace) -> None:
     prompt_check: dict[str, object] | None = None
     if args.prompt_file:
         p_path = pathlib.Path(args.prompt_file).resolve()
-        prompt_check = analyze_prompt(extract_active_prompt_text(p_path), std, motion_type=args.motion_type)
+        end_anchored = (
+            args.end_anchored
+            if args.end_anchored is not None
+            else detect_end_anchored_from_prompt_file(p_path)
+        )
+        prompt_check = analyze_prompt(
+            extract_active_prompt_text(p_path),
+            std,
+            motion_type=args.motion_type,
+            end_anchored=bool(end_anchored),
+            coordination=args.coordination,
+        )
         if not prompt_check["passed"]:
-            errors.append(f"Prompt file failed Gate 0 budget/anti-static/kinematic check: {p_path} -> {prompt_check}")
+            errors.append(f"Prompt file failed Gate 0 prompt validation: {p_path} -> {prompt_check['errors']}")
 
     report = {
         "standards_path": str(STANDARDS_PATH),
@@ -1234,10 +1509,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_ins.add_argument("--output", help="Optional explicit JSON report path.")
     p_ins.set_defaults(func=cmd_inspect_exercise)
 
-    p_prm = sub.add_parser("check-prompt", help="Validate prompt word budget (110-180), anti-static anchors, and kinematic pillars.")
+    p_prm = sub.add_parser("check-prompt", help="Validate prompt word budget, anti-static anchors, laterality, diagonal coupling, rigid distances, and kinematic pillars.")
     p_prm.add_argument("--file", help="Path to prompt.txt file.")
     p_prm.add_argument("--text", help="Raw prompt string.")
     p_prm.add_argument("--motion-type", choices=("locomotion", "dynamic", "static"), default="dynamic", help="Exercise motion class for anti-static & kinematic validation.")
+    p_prm.add_argument("--coordination", choices=("auto", "contralateral", "unilateral", "symmetric"), default="auto", help="Coordination mode for laterality and diagonal-pair validation (default: auto).")
+    end_grp = p_prm.add_mutually_exclusive_group()
+    end_grp.add_argument("--end-anchored", dest="end_anchored", action="store_true", default=None, help="Enforce no rigid absolute travel distances (Fin/end-frame.jpg anchored; auto-detected from # Fin = header when --file is used).")
+    end_grp.add_argument("--no-end-anchored", dest="end_anchored", action="store_false", help="Treat Fin as unanchored (distances become advisory warnings).")
     p_prm.add_argument("--output", help="Optional explicit JSON report path.")
     p_prm.set_defaults(func=cmd_check_prompt)
 
@@ -1245,6 +1524,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_syn.add_argument("--playbook", help="Optional path to PLAYBOOK-PRODUCCION.md.")
     p_syn.add_argument("--prompt-file", help="Optional active Gate 0 prompt.txt to validate simultaneously.")
     p_syn.add_argument("--motion-type", choices=("locomotion", "dynamic", "static"), default="dynamic", help="Motion type when validating --prompt-file.")
+    p_syn.add_argument("--coordination", choices=("auto", "contralateral", "unilateral", "symmetric"), default="auto", help="Coordination mode when validating --prompt-file.")
+    syn_end_grp = p_syn.add_mutually_exclusive_group()
+    syn_end_grp.add_argument("--end-anchored", dest="end_anchored", action="store_true", default=None, help="Override end-anchored detection for --prompt-file.")
+    syn_end_grp.add_argument("--no-end-anchored", dest="end_anchored", action="store_false", help="Treat --prompt-file Fin as unanchored.")
     p_syn.add_argument("--output", help="Optional explicit JSON report path.")
     p_syn.set_defaults(func=cmd_check_sync)
 

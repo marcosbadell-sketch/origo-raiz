@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "scope": "all_origo_exercises_113_plus",
   "flow_model_video": "Omni 1.2 Flash",
   "flow_model_image": "Nano Banana 3",
@@ -16,6 +16,23 @@
   "prompt_words_with_start_frame_min": 110,
   "prompt_words_with_start_frame_max": 180,
   "prompt_max_negation_hits": 2,
+  "laterality_vocabulary_policy": "single_system_per_prompt",
+  "laterality_camera_system_tokens": [
+    "near", "far", "foreground", "background", "closer", "farther", "camera-side", "away-side"
+  ],
+  "laterality_anatomical_system_tokens": [
+    "left", "right"
+  ],
+  "laterality_limb_nouns": [
+    "hand", "hands", "palm", "palms", "arm", "arms", "wrist", "wrists",
+    "shoulder", "shoulders", "elbow", "elbows", "foot", "feet", "forefoot",
+    "forefeet", "toe", "toes", "heel", "heels", "ankle", "ankles",
+    "leg", "legs", "knee", "knees", "shin", "shins", "hip", "hips"
+  ],
+  "contralateral_cycles_per_10s_min": 3,
+  "contralateral_cycles_per_10s_max": 4,
+  "contralateral_diagonal_pair_required": true,
+  "prompt_rigid_distance_when_end_anchored": "forbid",
   "prompt_forbidden_static_anchors": [
     "\\b(?:exact\\s+)?same\\s+position\\b",
     "\\bin\\s+place\\b",

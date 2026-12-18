@@ -27,16 +27,22 @@ Cuando `Inicio = start-frame.jpg` está adjuntado en `Vídeo -> Fotogramas`:
 - **~80 % del presupuesto (~90–150 palabras):** cinemática observable pura — **secuencia articular, transferencia de peso, despegue y apoyo limpio de extremidades, propulsión del tronco sobre los apoyos fijos e hitos espaciales reales**.
 - Validar siempre con `audit_clip.py check-prompt --motion-type <locomotion|dynamic|static>` antes de presentar Gate 0.
 
-### C. Paridad instantánea con `start-frame.jpg` en `t = 0.0 s` (Cero contradicciones)
+### C. Paridad instantánea con `start-frame.jpg` en `t = 0.0 s` y Vocabulario Único de Lateralidad
 Inspeccionar siempre `<exercise-dir>/start-frame.jpg` antes de redactar:
-- Confirmar la altura/apoyo literal visible en `t = 0.0 s` (p. ej. si las rodillas ya flotan a 3 cm, arrancar desde esa suspensión sin pedir despegarlas desde el suelo).
-- Nombrar siempre las extremidades según la **perspectiva real de cámara** (*near right / far left*, etc.) para mantener coordinación contralateral o unilateral sin cruces falsos.
+- Confirmar la altura/apoyo literal visible en `t = 0.0 s` (p. ej. si las rodillas ya flotan justo sobre la esterilla, arrancar desde esa suspensión sin pedir despegarlas desde el suelo).
+- **Vocabulario único de lateralidad por plano de cámara (obligatorio):** elegir **un único sistema de referencia** para nombrar las extremidades en todo el prompt, **prohibiendo mezclarlos en la misma secuencia** (ni siquiera en etiquetas compuestas como *«near right hand»* o *«far left foot»*):
+  - **Perfiles 90° y vistas 3/4 → sistema `near/far` (perspectiva de cámara):** `near hand`, `far hand`, `near palm`, `far palm`, `near foot`, `far foot`, `near forefoot`, `far forefoot`, `near knee`, `far knee` (o `foreground/background`). Evita que `Omni 1.2 Flash` confunda izquierda/derecha anatómica con plano cercano/lejano y derive en pasos ipsilaterales.
+  - **Vistas frontales o posteriores puras (0° / 180°) → sistema `left/right` anatómico:** `left hand`, `right hand`, `left foot`, `right foot`, etc.
+  - *(Nota: las referencias puramente espaciales del tatami o encuadre —como `left side of the wide tatami`, `facing right` o `right mat margin`— no nombran extremidades y se permiten junto a `near/far`.)*
+- **Documentar la correspondencia anatómica en español dentro de la Ficha Gate 0** (nunca mezclarla dentro del prompt en inglés). Validado automáticamente por `audit_clip.py check-prompt`.
 
-### D. Mecánica Observable Obligatoria y Redacción Positiva (`<= 2` negaciones)
+### D. Mecánica Observable, Acoplamiento Diagonal y Distancias cuando `Fin` está Anclado (`<= 2` negaciones)
 Todo prompt de ejercicio dinámico o de locomoción debe expresar de forma **100 % observable y positiva** los 3 pilares cinemáticos verificados por `audit_clip.py check-prompt`:
-1. **Extremidades y apoyos concretos:** qué mano(s), pie(s), rodilla(s), cadera u hombros soportan carga y cuáles se desplazan.
-2. **Transferencia de peso y ciclo de apoyo real:** *«shifts weight onto... lifts... reaches forward... plants firmly... propels/pulls torso and hips forward over the planted support»* — describir cómo el cuerpo pasa **por encima del apoyo fijo** (eliminando el efecto cinta de correr y el patinazo *skidding*).
+1. **Extremidades y apoyos concretos:** qué mano(s), pie(s), rodilla(s), cadera u hombros soportan carga y cuáles se desplazan (siempre con un único sistema de lateralidad).
+2. **Transferencia de peso y ciclo de apoyo real:** *«shifts weight onto... lifts... reaches forward... plants firmly... propels/pulls torso and hips forward over the supporting hand and foot»* — describir cómo el cuerpo pasa **por encima del apoyo fijo** (eliminando el efecto cinta de correr y el patinazo *skidding*).
 3. **Progresión espacial continua (en locomoción y desplazamientos):** cruce real de un borde al borde opuesto **priorizando mantenerse con claridad dentro de los márgenes del tatami** (evitando salidas artificiales si no son necesarias, y usando el suelo oscuro exterior solo si la amplitud biomecánica real lo exige), sin pausas rígidas ni encajonamiento en el centro.
+4. **Acoplamiento de pares diagonales indivisibles y ritmo (`3–4` ciclos en `10 s`):** en ejercicios con coordinación contralateral (gateos, marchas, cuadrupedia dinámica), describir cada paso como un **par diagonal indivisible** (mano + pie opuestos levantando, avanzando y apoyando **en el mismo instante**, p. ej. *«lifting his near hand and far foot at the exact same instant... planting them simultaneously»*), manteniendo un ritmo realista de **`3–4` ciclos amplios en `10 s`** en lugar de comprimir demasiadas zancadas. Si `Inicio` y `Fin` comparten postura simétrica alineada, preferir un número par (`4` ciclos) para cerrar sin reajustes.
+5. **Sin distancias absolutas rígidas cuando `Fin` (`end-frame.jpg`) ya está anclado:** cuando el clip adjunte `Fin`, **prohibido incluir distancias absolutas rígidas de recorrido o zancada** (`~1.4 m`, `~30 cm`, `20 cm`, etc.) que entren en conflicto con la geometría real entre ambos fotogramas clave y provoquen frenazos o reajustes forzados. Usar únicamente referencias espaciales relativas/proporcionales (*«across the tatami toward the opposite margin»*, *«steady broad reach»*, *«barely above the mat»*). Validado automáticamente por `audit_clip.py check-prompt` (`--end-anchored` o autodetección desde `# Fin = ...`).
 
 ### E. Estructura Temporal Estándar en 3 Bloques (`10 s`) Alineada con `step_cue_times_sec`
 
@@ -56,6 +62,9 @@ Todo prompt de ejercicio dinámico o de locomoción debe expresar de forma **100
 | Decir vagamente *«moves hand and foot together»* sin transferencia de peso ni propulsión del torso | Extremidades que se levantan y bajan en el mismo punto sin desplazar la masa corporal | Describir **transferencia de peso → despegue → alcance → apoyo firme → avance del torso/cadera sobre el apoyo** |
 | Partir desde un `start-frame.jpg` con el atleta centrado o pista `< 50 %` | Recorrido recortado; el modelo frena y rebota hacia el centro | **Reedición obligatoria de `start-frame.jpg`** desde el borde de salida (`0 pts`, Gate 0) y, si locomoción lo exige, `Fin = end-frame.jpg` en borde opuesto (`0 pts`) validado con `compare-keyframes` |
 | Apelmazar dos lados o ida+vuelta en `10 s` | Movimientos atropellados o incompletos | Aplicar regla bilateral **`2 × 10 s → 20 s`** (1 clip por lado o sentido) |
+| Mezclar sistemas de lateralidad (*«near right hand»*, *«far left foot»*, o combinar `near` con `left` en extremidades del mismo prompt) | Confunde plano cercano/lejano con izquierda/derecha anatómica y provoca marcha ipsilateral o cruces falsos | Elegir **un único sistema** por prompt (`near/far` en perfil/3/4, o `left/right` en frontal/posterior) sin híbridos |
+| Comprimir `5+` zancadas o no acoplar el par diagonal en `10 s` | Pasos acelerados, escalonados o del mismo lado | Describir cada paso como **par diagonal indivisible** (al mismo instante) con **`3–4` ciclos amplios en `10 s`** |
+| Incluir distancias absolutas rígidas (`~1.4 m`, `~30 cm`) cuando `Fin` (`end-frame.jpg`) ya está anclado | Conflicto entre la distancia pedida y el pixel real de `Fin`, generando microajustes forzados o frenazos | Omitir distancias absolutas cuando `Fin` está anclado; usar hitos relativos al tatami y a los fotogramas clave |
 | Superar `180` palabras o acumular `> 2` negaciones (`zero...`, `never...`, `without moving`, `short 15 cm`) | Congela extremidades de apoyo o provoca morphing / patinazo | Presupuesto **`110–180` palabras** validado por `check-prompt`, `<= 2` negaciones y redacción positiva |
 
 ---
@@ -78,7 +87,8 @@ Presentar **siempre** esta ficha rellena al usuario y esperar su **OK explícito
   - **Mecánica observable (transferencia de peso, apoyos y progresión):** cómo carga peso, qué extremidad despega/alcanza/apoya y cómo avanza el tronco de borde a borde (y enlace con Clip 2 si es `2 × 10 s → 20 s`).
   - **Secuencia en 3 bloques (`10 s`):** `0,0–0,6 s` → `0,6–5,4 s` / `0,6–9,4 s` → cierre estable.
   - **Mapa de cues Fase 1 previsto (`step_cue_times_sec` sobre los `10 s` o `20 s` finales):** lista numerada `1..N` en correspondencia 1-a-1 con `step_summaries` de la guía.
-- **Validación automática previa (`audit_clip.py check-prompt`):** `<W> palabras` (`110–180`), `<K>` negaciones (`<= 2`), `0` anclajes estáticos, `3/3` pilares cinemáticos (`passed: true`).
+  - **Vocabulario de lateralidad y acoplamiento:** `<near/far (perfil/3/4) | left/right (frontal/posterior) | simétrico>` (sin mezcla en el prompt; correspondencia anatómica en español si aplica) · `<si contralateral: par diagonal indivisible, 3–4 ciclos amplios en 10 s>` · `<si Fin anclado: sin distancias absolutas rígidas m/cm>`.
+  - **Validación automática previa (`audit_clip.py check-prompt`):** `<W> palabras` (`110–180`), `<K>` negaciones (`<= 2`), `0` anclajes estáticos, lateralidad única (`<near_far|left_right|none>`), `<par diagonal/cadencia OK si contralateral>`, `0` distancias rígidas con `Fin` anclado, `3/3` pilares cinemáticos (`passed: true`).
 - **Criterios de auditoría post-render (`standards.json`):** `min_border_psnr_db >= 34 dB`, `<peak_travel_x_pct >= 25 % si Arquetipo A>`, `4 fps` sin morphing ni patinazo, `<empalme SSIM >= 0,97 / PSNR >= 40 dB o xfade 0,35 s si 2×10 s>`.
 - **Configuración en Flow:** `Vídeo -> Fotogramas` (o `Imagen`) · **`Omni 1.2 Flash`** (o `Nano Banana 3`) · **`16:9`** · **`720p`** (o `2K`) · **`10 s`** · **`x1`**
 - **Activos adjuntos:** `Inicio/Ref = <tarjeta exacta en Flow>` · `Fin = <tarjeta exacta o vacío>`
