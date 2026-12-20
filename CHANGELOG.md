@@ -10,6 +10,12 @@ El formato sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/es-ES/1.1.0
 
 ## [Sin publicar]
 
+---
+
+## [1.0.1] - 2026-12-20
+
+Versión intermedia de validación en vivo de **ORIGO (RAÍZ)** con el **100 % de las guías técnicas paso a paso actualizadas (`113/113`)**, el nuevo **reproductor híbrido en 2 fases con caché offline**, el equipamiento **`training_mat` (*Esterilla / Suelo técnico*)** y los **4 primeros vídeos biomecánicos del piloto activos (`4/15`)** para pruebas en móvil y navegador (los 11 ejercicios restantes del piloto mantienen respaldo automático al motor SVG offline hasta cerrar `v1.1.0`).
+
 ### Añadido
 - **Plan Maestro `v1.1` — Fase 1 (Guías Técnicas Paso a Paso 113/113)**:
   - Nuevo contrato modular de guías técnicas de alta precisión en `origo-app/src/data/exerciseGuides.ts` y `src/data/guides/*.ts` (`baseCoreGuides.ts` 30, `baseEquipmentFlowGuides.ts` 20, `baseContrologyMobilityGuides.ts` 20, `expansionMobilityGuides.ts` 18 y `expansionSafetyAndEquipmentGuides.ts` 25) cubriendo el **100 % de los 113 ejercicios** sin modificar `src/types/domain.ts`, `OrigoDatabase version(1)` ni `schema_version: 1`.
@@ -25,8 +31,6 @@ El formato sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/es-ES/1.1.0
   - **Piloto Vídeo #02 activo (`dns-leopard-crawl`, Gate 2A aprobado Opción A, `2/15`)**: sistema SSOT de producción de vídeos en `.agents/skills/origo-exercise-video-production/` elevado a `v2.4.0` (`Gate 0A/0B` por ejercicio, lateralidad única por plano, pares diagonales indivisibles y bloqueo de distancias rígidas con `Fin` anclado); keyframes `Gate 0A/0B` de borde a borde dentro del tatami ancho (`47,39 dB`) y máster fluido de **`16,0 s`** (`Clip 1 v4` avance `f0–f238` contralateral diagonal + `Clip 2 v1` retroceso `f0–f143` sin reajuste de manos) unidos por corte seco `hard_cut` (`PSNR = 42,01 dB`, `SSIM = 0,9753`), comprimido a `721,5 KB` MP4 (`960×540`, `24 fps`, `+faststart`, sin audio) + `448,3 KB` WebM + `16,6 KB` WebP en `origo-app/public/videos/pilot/` (con copia espejo `dns-leopard-crawl-final.mp4`), y activado con `status: 'ready'` y timestamps calibrados `[0.3, 0.6, 2.8, 3.8, 12.7, 14.8]` (`estimated_size_kb: 739`) en `exerciseVideoManifest.ts`.
   - **Piloto Vídeo #03 activo (`dns-quadruped-rocking`, Gate 2A aprobado v2, `3/15`)**: máster simétrico en bucle infinito de **`9,9 s`** (`2 × 5 s`, `238` frames) generado con `Gate 0B` de pose pico (`peak-rock-back.jpg`, `45,44 dB`, palmas/rodillas/empeines fijos al píxel) y empalmado por doble `hard_cut` (`A→B` `PSNR = 42,19 dB / SSIM = 0,9778`, bucle `B→A` `42,24 dB / 0,9780`), comprimido a `346,6 KB` MP4 (`960×540`, `24 fps`, `+faststart`, sin audio) + `194,2 KB` WebM + `16,7 KB` WebP en `origo-app/public/videos/pilot/` (con copia espejo `dns-quadruped-rocking-final.mp4`), y activado con `status: 'ready'` y timestamps calibrados `[0.3, 2.2, 3.8, 4.9, 7.6, 9.0]` (`estimated_size_kb: 364`) en `exerciseVideoManifest.ts`.
   - **Piloto Vídeo #04 activo (`dns-naked-turkish-getup`, Gate 2A aprobado Opción 1, `4/15`)**: sistema SSOT elevado a `v2.5.0` (`Inicio ≠ Fin`, `Gate 0B` de pose pico y techo libre vertical `Gate 0A`); 4 keyframes 2K por estación (`0 pts`: `start-frame.jpg`, `mid-bridge.jpg` `46,73 dB`, `half-kneeling.jpg` `45,49 dB` y `peak-standing-left.jpg` `46,17 dB`) y máster fluido de **`29,75 s`** (`6 × 5 s`, `714` frames, ritmo oficial `25–35 s`) empalmado con **6/6 `hard_cut`** (`SSIM 0,9768–0,9814 / PSNR 40,10–41,86 dB`, incluido bucle `B→A`), comprimido a `941,6 KB` MP4 (`CRF 25`, `960×540`, `24 fps`, `+faststart`, sin audio) + `679,9 KB` WebM + `13,5 KB` WebP en `origo-app/public/videos/pilot/` (con copia espejo `dns-naked-turkish-getup-final.mp4`), y activado con `status: 'ready'` y timestamps calibrados `[1.5, 2.8, 4.4, 6.5, 14.0, 18.5, 29.3]` (`estimated_size_kb: 956`) en `exerciseVideoManifest.ts`.
-
----
 
 ## [1.0.0] - 2026-12-10
 
@@ -57,5 +61,6 @@ Primera versión oficial estable de **ORIGO (RAÍZ)** — PWA 100 % local-first 
   - `deploy-pages.yml`: despliegue automático HTTPS a GitHub Pages en `https://marcosbadell-sketch.github.io/origo-raiz/`.
   - `release.yml`: publicación automatizada de GitHub Releases oficiales en tags `vX.Y.Z` con validación estricta frente a `package.json`/`package-lock.json`/`CHANGELOG.md`, paquetes PWA `.zip` y sumas `SHA256SUMS.txt`.
 
-[Sin publicar]: https://github.com/marcosbadell-sketch/origo-raiz/compare/v1.0.0...HEAD
+[Sin publicar]: https://github.com/marcosbadell-sketch/origo-raiz/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/marcosbadell-sketch/origo-raiz/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/marcosbadell-sketch/origo-raiz/releases/tag/v1.0.0
