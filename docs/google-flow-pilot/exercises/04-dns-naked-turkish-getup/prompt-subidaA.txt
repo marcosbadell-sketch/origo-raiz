@@ -1,0 +1,7 @@
+# Video #04 — Levantamiento Turco sin Peso (dns-naked-turkish-getup) — Subida A de 4 (5 s, v2) [PENDIENTE APROBACIÓN GATE 0]
+# Esquema bilateral segmentado: 4 x 5 s -> 20 s totales (15 x 4 = 60 pts; Inicio != Fin en todos los tramos)
+# Modelo: Google Flow Omni 1.2 Flash | Modo: Vídeo -> Fotogramas | 16:9 | 720p | x1 | 5 s (15 puntos)
+# Inicio = start-frame.jpg (Man lying on tatami mat 13ff8be3) | Fin = mid-bridge.jpg (Man doing Turkish get-up 7d0c25ab)
+# Lateralidad: near/far EXCLUSIVO (3/4 frontal-lateral: near = brazo/pierna izquierdos cercanos a cámara, far = brazo/pierna derechos lejanos)
+
+Locked tripod wide 3/4 shot in a dark charcoal studio. Barefoot shirtless man in dark graphite shorts with amber trim begins at t=0.0s lying supine on the wide tatami, head toward the right, far arm locked vertical with closed fist, far knee bent with far foot flat, near arm and near leg angled out, gaze up at his raised fist. Continuous 5-second first half of an unloaded Turkish Get-Up keeping his chest open toward the camera and his far arm locked straight upward throughout. 0.0s–0.5s: Loads weight into his far foot. 0.5s–2.0s: Rolls smoothly as one solid unit onto his near elbow and forearm, opening his chest while watching his raised fist. 2.0s–3.4s: Presses strongly through his near palm to extend his near arm straight, stacking both shoulders tall. 3.4s–4.6s: Drives through his far foot and near hand to lift his hips cleanly into a high bridge. 4.6s–5.0s: Holds steady high bridge with open space under his hips.

@@ -1,1 +1,11 @@
-Static tripod 16:9 widescreen studio shot from a wide 3/4 frontal-lateral angle showing the exact same barefoot shirtless athletic male from the reference image in matte graphite shorts with subtle amber trim on the dark-slate technical training mat in the minimalist #161618 charcoal studio with soft 3-point lighting and subtle warm rim light. He starts lying on his back with his right knee bent, right foot flat on the mat, left leg straight, left arm out at 45 degrees, and right arm pointing vertically straight toward the ceiling with gaze fixed on his right fist. Smooth real-time continuous execution of one complete unloaded Turkish Get-Up: rolls onto his left forearm, presses up onto his left hand with open chest, lifts hips into a high bridge, sweeps his straight left leg cleanly under his body to a tall kneeling position, aligns torso upright, stands up smoothly with right arm still vertical overhead, and begins reversing cleanly back down to kneeling and floor. Full body with overhead extended arm stays completely inside frame, fixed tripod camera, zero camera zoom or pan, zero text, zero audio.
+# Video #04 — Levantamiento Turco sin Peso (dns-naked-turkish-getup) — APROBADO GATE 2A (20/12/2026)
+# Arquitectura final: 6 × 5 s -> 29,75 s (714 frames, 6/6 hard_cut SSIM 0,9768–0,9814 / PSNR 40,10–41,86 dB)
+# Keyframes 2K (0 pts, Nano Banana 3): start-frame.jpg (13ff8be3) | mid-bridge.jpg (7d0c25ab) | half-kneeling.jpg (092d3847) | peak-standing-left.jpg (25877a02)
+# Prompts aprobados utilizados en Google Flow (Omni 1.2 Flash, Vídeo -> Fotogramas, 16:9, 720p, x1, 5 s / 15 pts c/u, near/far exclusivo):
+#   1. Subida A  (start-frame -> mid-bridge):         prompt-subidaA.txt   [4b39dea6]
+#   2. Subida B1 (mid-bridge -> half-kneeling):       prompt-subidaB1.txt  [575ed19d]
+#   3. Subida B2 (half-kneeling -> peak-standing-left): prompt-subidaB2.txt [986b32de]
+#   4. Bajada A1 (peak-standing-left -> half-kneeling): prompt-bajadaA1.txt [e81e0c57]
+#   5. Bajada A2 (half-kneeling -> mid-bridge):       prompt-bajadaA2.txt  [ac871968]
+#   6. Bajada B  (mid-bridge -> start-frame):         prompt-bajadaB.txt   [a54b0261]
+# Salida final: origo-app/public/videos/pilot/dns-naked-turkish-getup.{mp4,webm,webp} (941,6 KB MP4) + dns-naked-turkish-getup-final.mp4

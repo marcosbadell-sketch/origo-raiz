@@ -42,7 +42,7 @@ docs/google-flow-pilot/
 | 01 | `exercises/01-dns-hard-rolling/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (pulgares abajo, en Flow) | ✅ Aprobado v3b Tatami ancho 2 lados (`19,4 s`, `PSNR 41,18 dB`) | ✅ Activo (948 KB MP4 · 613 KB WebM) |
 | 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ 2K Gate 0A izq. + 0B der. (en Flow) | ✅ Aprobado v4 Avance + v1 Retroceso (`16,0 s`, `hard_cut` `PSNR 42,01 dB`) | ✅ Activo (722 KB MP4 · 448 KB WebM) |
 | 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ 2K Mesa neutra + Gate 0B pico atrás (en Flow) | ✅ Aprobado v2 `2 × 5 s` (`9,9 s`, doble `hard_cut` `42,19 / 42,24 dB`) | ✅ Activo (347 KB MP4 · 194 KB WebM) |
-| 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ 4 keyframes 2K (`Gate 0A/0C/0D/0E`, en Flow) | ✅ Aprobado `6 × 5 s` (`29,75 s`, 6/6 `hard_cut` `PSNR 40,10–41,86 dB`) | ✅ Activo (942 KB MP4 · 680 KB WebM) |
 | 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 06 | `exercises/06-contrology-standing-rolldown/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 07 | `exercises/07-contrology-shoulder-bridge/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
