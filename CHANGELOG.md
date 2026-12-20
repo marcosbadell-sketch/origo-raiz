@@ -10,6 +10,9 @@ El formato sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/es-ES/1.1.0
 
 ## [Sin publicar]
 
+### Añadido
+- **Piloto Vídeo #05 activo (`dns-shin-box-flow`, Gate 2A aprobado Opción B bilateral completa, `5/15`)**: 4 keyframes 2K (`0 pts`: `start-frame.jpg` frontal alejado, `mid-pivot-center.jpg` estación intermedia sobre talones, `kneeling-ext-sideB.jpg` y `kneeling-ext-sideA.jpg`, cámara bloqueada `46,23–55,20 dB` y anatomía de pies/manos verificada al 400 %) y máster bilateral fluido en bucle cerrado de **`22,83 s`** (`548` frames, elevación de cadera sobre rodillas en Lado B y Lado A) empalmado con **5/5 `hard_cut`** (`SSIM 0,9741–1,000 / PSNR 40,06–42,13 dB`), comprimido a `924,3 KB` MP4 (`CRF 24`, `960×540`, `24 fps`, `+faststart`, sin audio) + `585,4 KB` WebM + `15,2 KB` WebP en `origo-app/public/videos/pilot/` (con copia espejo `dns-shin-box-flow-final.mp4`), y activado con `status: 'ready'` y timestamps calibrados `[0.3, 1.5, 4.2, 6.2, 8.5, 11.2]` (`estimated_size_kb: 940`) en `exerciseVideoManifest.ts`.
+
 ---
 
 ## [1.0.1] - 2026-12-20

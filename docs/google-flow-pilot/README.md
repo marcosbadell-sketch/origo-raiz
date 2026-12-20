@@ -43,7 +43,7 @@ docs/google-flow-pilot/
 | 02 | `exercises/02-dns-leopard-crawl/` | `studio-mat-lateral-90.jpg` | ✅ 2K Gate 0A izq. + 0B der. (en Flow) | ✅ Aprobado v4 Avance + v1 Retroceso (`16,0 s`, `hard_cut` `PSNR 42,01 dB`) | ✅ Activo (722 KB MP4 · 448 KB WebM) |
 | 03 | `exercises/03-dns-quadruped-rocking/` | `studio-mat-lateral-90.jpg` | ✅ 2K Mesa neutra + Gate 0B pico atrás (en Flow) | ✅ Aprobado v2 `2 × 5 s` (`9,9 s`, doble `hard_cut` `42,19 / 42,24 dB`) | ✅ Activo (347 KB MP4 · 194 KB WebM) |
 | 04 | `exercises/04-dns-naked-turkish-getup/` | `studio-mat-three-quarter.jpg` | ✅ 4 keyframes 2K (`Gate 0A/0C/0D/0E`, en Flow) | ✅ Aprobado `6 × 5 s` (`29,75 s`, 6/6 `hard_cut` `PSNR 40,10–41,86 dB`) | ✅ Activo (942 KB MP4 · 680 KB WebM) |
-| 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ 4 keyframes 2K (`Gate 0A v2/0B v2/0C v2/0D`, en Flow) | ✅ Aprobado Opción B bilateral B+A (`22,83 s`, 5/5 `hard_cut` `PSNR 40,06–42,13 dB`) | ✅ Activo (924 KB MP4 · 585 KB WebM) |
 | 06 | `exercises/06-contrology-standing-rolldown/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 07 | `exercises/07-contrology-shoulder-bridge/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 08 | `exercises/08-contrology-swan-dive/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
