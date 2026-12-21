@@ -46,7 +46,7 @@ docs/google-flow-pilot/
 | 05 | `exercises/05-dns-shin-box-flow/` | `studio-mat-frontal.jpg` | ✅ 4 keyframes 2K (`Gate 0A v2/0B v2/0C v2/0D`, en Flow) | ✅ Aprobado Opción B bilateral B+A (`22,83 s`, 5/5 `hard_cut` `PSNR 40,06–42,13 dB`) | ✅ Activo (924 KB MP4 · 585 KB WebM) |
 | 06 | `exercises/06-contrology-standing-rolldown/` | `studio-mat-lateral-90.jpg` | ✅ 2K `start-frame` + Gate 0B plancha alta (`c82eb538…`) | ✅ Aprobado `2 × 5 s` (`9,92 s`, doble `hard_cut` `42,74 / 40,92 dB`) | ✅ Activo (382 KB MP4 · 233 KB WebM) |
 | 07 | `exercises/07-contrology-shoulder-bridge/` | `studio-mat-lateral-90.jpg` | ✅ 3 keyframes 2K (`start-frame`, `b25a65a8…`, `62e35686…`) | ✅ Aprobado `3 × 5 s` bilateral (`14,88 s`, triple `hard_cut` `41,71–42,29 dB`) | ✅ Activo (534 KB MP4 · 274 KB WebM) |
-| 08 | `exercises/08-contrology-swan-dive/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
+| 08 | `exercises/08-contrology-swan-dive/` | `studio-mat-lateral-90.jpg` | ✅ 2K `start-frame` + Gate 0B *Pilates Swan Prep* (`61a112a4…`, `46,84 dB`) | ✅ Aprobado `2 × 5 s` (`9,92 s`, doble `hard_cut` `42,52 / 43,60 dB`) | ✅ Activo (269 KB MP4 · 110 KB WebM) |
 | 09 | `exercises/09-primal-predator-uncoil/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 10 | `exercises/10-primal-crab-to-panther/` | `studio-mat-three-quarter.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
 | 11 | `exercises/11-primal-spine-wave/` | `studio-mat-lateral-90.jpg` | ✅ 2K Tatami ancho (en Flow) | ⏳ Pendiente | ⏳ Pendiente |
