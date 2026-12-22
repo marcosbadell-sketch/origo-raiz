@@ -1,14 +1,11 @@
-# 15 — Dominadas estrictas + Cuelgue pasivo (`leon-pullups-passive-hang`)
+# 15 — Dominadas hasta Límite Técnico + Cuelgue Pasivo (`leon-pullups-passive-hang`)
 
-- **Plano de cámara:** `three_quarter`
-- **Duración objetivo:** `8 s` (velocidad real fluida — Opción C; la app gestiona las pausas de 3 s en Fase 1)
-- **Equipamiento visible:** Barra de dominadas, Esterilla / Suelo técnico
-- **Ingrediente personaje (Opción 1):** `../../references/character/atleta-origo-single-standing.jpg`
-- **Ingrediente equipamiento (Opción 1):** `../../references/equipment/studio-pullup-bar-mat.jpg`
-- **Fotograma inicial (Opción 2):** `start-frame.jpg`
-- **Prompt exacto:** `prompt.txt`
-- **Descarga raw de Google Flow:** `raw/leon-pullups-passive-hang.mp4`
-- **Salida comprimida final:** `origo-app/public/videos/pilot/leon-pullups-passive-hang.mp4` + `.webm` + `.webp`
-
-## Control Biomecánico Obligatorio (Gate 2A)
-Barra siempre rígida sin doblarse, agarre firme sin artefactos de dedos, barbilla clara por encima de la barra sin *kipping*, extensión completa abajo y transición suave al cuelgue pasivo final.
+- **Equivalencia biomecánica exacta en inglés (para prompts):** *Strict Pronated Pull-Up with Hollow Body Finishing in Decompressive Passive Dead Hang*
+- **Plano de cámara:** `three_quarter` (`Gate 0A` barra reencuadrada con 28 % de techo libre y pies en suspensión)
+- **Duración final integrada:** `9,88 s` (`237` frames a `24 fps`, `2 × 5 s` en bucle cerrado)
+- **Equipamiento visible:** Barra de dominadas + Esterilla / Suelo técnico
+- **Keyframes 2K (`Nano Banana 2.1`):** `start-frame.jpg` (`Gate 0A` cuelgue pasivo libre con pies a ~20 cm del suelo), `peak-chin-over-bar.jpg` (barbilla clara sobre barra, cuello neutro, piernas *hollow*)
+- **Clips raw (`gemini-omni-1.2-flash`, `720p`, `5 s`):** `15_clipA_api.mp4` (`36,71 dB`) + `15_clipB_api.mp4` (`37,19 dB`; `A→B` `0,12 s` xfade `SSIM 0,9846 / 38,16 dB`, bucle `B→A` `hard_cut` `SSIM 0,9899 / 43,23 dB`)
+- **Salida comprimida final (`CRF 24`, `960×540`, `24 fps`, `-an`, `+faststart`):**
+  - `origo-app/public/videos/pilot/leon-pullups-passive-hang.mp4` (`261,9 KB`, espejo `leon-pullups-passive-hang-final.mp4`)
+  - `.webm` (`126,0 KB`) · `.webp` (`10,4 KB`) · `step_cue_times_sec: [0.6, 1.8, 3.5, 6.3, 7.5, 9.0]` (`estimated_size_kb: 273`)
