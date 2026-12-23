@@ -12,9 +12,9 @@ import {
 } from './exerciseVideoManifest'
 
 describe('ORIGO (RAÍZ) — Manifiesto Piloto Google Flow y Motor 2 Fases (Plan Maestro v1.1 — Fase 2)', () => {
-  it('registra exactamente los 15 ejercicios del piloto con paridad 1-a-1 de timestamps y presupuesto <= 15 MB', () => {
-    expect(PILOT_VIDEO_EXERCISE_IDS).toHaveLength(15)
-    expect(EXERCISE_VIDEO_MANIFEST).toHaveLength(15)
+  it('registra exactamente los 29 ejercicios activos con paridad 1-a-1 de timestamps y presupuesto <= 1 MB por clip', () => {
+    expect(PILOT_VIDEO_EXERCISE_IDS).toHaveLength(29)
+    expect(EXERCISE_VIDEO_MANIFEST).toHaveLength(29)
 
     const seen = new Set<string>()
     let totalEstimatedKb = 0
@@ -49,7 +49,9 @@ describe('ORIGO (RAÍZ) — Manifiesto Piloto Google Flow y Motor 2 Fases (Plan 
       totalEstimatedKb += spec.estimated_size_kb
     }
 
-    expect(totalEstimatedKb).toBeLessThanOrEqual(15 * 1024)
+    expect(totalEstimatedKb).toBeLessThanOrEqual(
+      PILOT_VIDEO_EXERCISE_IDS.length * 1024,
+    )
   })
 
   it('resuelve rutas públicas de vídeo de forma compatible con /, /origo-raiz/ y ./ (Capacitor)', () => {

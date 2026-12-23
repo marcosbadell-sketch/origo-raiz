@@ -505,7 +505,7 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
 
     const plan = makeCustomPlan([
       {
-        exercise_id: 'equip-staff-pass-windmill',
+        exercise_id: 'exp-staff-seated-thoracic-spiral',
         phase: 'stalking_dns',
         planned_duration_sec: 45,
         completed: false,

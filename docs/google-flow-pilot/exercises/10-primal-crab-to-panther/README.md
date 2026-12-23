@@ -1,11 +1,11 @@
-# 10 — Transición Cangrejo a Pantera (`primal-crab-to-panther`)
+# 10 — Cangrejo a Pantera (`primal-crab-to-panther`)
 
-- **Equivalencia biomecánica exacta en inglés (para prompts):** *Animal Flow Bilateral Crab Reach → Crisp Athletic Under-Switch → 2 Forward Contralateral Panther Steps Across Tatami → Reverse Under-Switch → Opposite Crab Reach → Clean Low Crab Finish*
-- **Plano de cámara:** `lateral` (pista horizontal completa izquierda→derecha sobre tatami ancho con **placa de estudio estática 100 % bloqueada**)
-- **Duración final integrada:** `15,96 s` (`383` frames a `24 fps`, `5` tramos atómicos `3s+3s+4s+4s+3s` compuestos sobre fondo estático único sin cambios de pared ni ghosting)
-- **Equipamiento visible:** Esterilla / Suelo técnico
-- **Keyframes 2K (`Nano Banana 2.1`, v4):** `start-frame.jpg`, `crab-reach-left.jpg`, `panther-left.jpg`, `panther-right.jpg`, `crab-reach-right.jpg`, `low-crab-right.jpg`
-- **Clips raw (`gemini-omni-1.2-flash`, `720p`, `3–4 s`):** `10v2_clip1..5_api.mp4` (`1→2` `hard_cut` `42,09 dB`, `2→3` `hard_cut` `41,37 dB`, avance real en Pantera `+22,2 %`, compuestos sobre placa vacía única 100 % estática con máscara suavizada sin halos al 400 % y fondo carbón oscuro unificado al resto del catálogo)
+- **Equivalencia biomecánica exacta en inglés (para prompts):** *Continuous Left-to-Right Crab Reach to Underswitch Panther Crawl (2 Contralateral Steps) to Opposite Crab Reach*
+- **Plano de cámara:** `lateral` (perfil 90° completo sobre tatami técnico ancho en estudio oscuro ORIGO, `Δ luma <= 1,77`)
+- **Duración final integrada:** `10,0 s` (`240` frames a `24 fps`, **toma única continua sin cortes** en Google Flow `Omni 1.2 Flash`)
+- **Equipamiento visible:** Esterilla / Suelo técnico (`training_mat`)
+- **Keyframe 2K (`Nano Banana 3`, v5):** `start-frame.jpg` (`0e8ed414…`, Cangrejo Bajo en el borde izquierdo **orientado mirando a la izquierda** con pies a la izquierda y manos al centro-derecha para entrar y salir de Pantera mediante rotación pura sobre la columna sin intercambiar cabeza y pies)
+- **Clip raw (`Omni 1.2 Flash`, `720p`, `10 s` continuo `Inicio` único):** `10_v5_flow_t1.mp4` (`79e02bb2…`, apertura Cangrejo brazo derecho → rotación pura *underswitch* a Pantera mirando a la derecha → 2 pasos contralaterales silenciosos avanzando a la derecha → rotación pura de vuelta a Cangrejo + apertura brazo izquierdo → cierre limpio en Cangrejo)
 - **Salida comprimida final (`CRF 24`, `960×540`, `24 fps`, `-an`, `+faststart`):**
-  - `origo-app/public/videos/pilot/primal-crab-to-panther.mp4` (`627,1 KB`, espejo `primal-crab-to-panther-final.mp4`)
-  - `.webm` (`505,8 KB`) · `.webp` (`15,0 KB`) · `step_cue_times_sec: [0.3, 2.6, 4.3, 5.8, 7.7, 12.8]` (`estimated_size_kb: 643`)
+  - `origo-app/public/videos/pilot/primal-crab-to-panther.mp4` (`499,5 KB`, espejo `primal-crab-to-panther-final.mp4`)
+  - `.webm` (`371,3 KB`) · `.webp` (`15,8 KB`) · `step_cue_times_sec: [0.2, 1.8, 2.8, 3.8, 5.5, 8.5]` (`estimated_size_kb: 516`)
