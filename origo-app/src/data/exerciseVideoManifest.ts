@@ -191,11 +191,11 @@ export const EXERCISE_VIDEO_MANIFEST: readonly ExerciseVideoAsset[] = [
     webm_path: 'videos/pilot/primal-crab-to-panther.webm',
     poster_path: 'videos/pilot/primal-crab-to-panther.webp',
     duration_sec: 10,
-    step_cue_times_sec: [0.2, 1.8, 2.8, 3.8, 5.5, 8.5],
+    step_cue_times_sec: [0.2, 1.6, 2.6, 3.8, 5.5, 8.0],
     camera_angle: 'lateral',
     visible_equipment: ['Esterilla / Suelo técnico'],
     status: 'ready',
-    estimated_size_kb: 516,
+    estimated_size_kb: 523,
   },
   {
     exercise_id: 'primal-spine-wave',
