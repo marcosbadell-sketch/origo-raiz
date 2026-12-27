@@ -1,5 +1,17 @@
-import { Film, Pause, Play, Sparkles } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { Box, Film, Pause, Play, Sparkles } from 'lucide-react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+import {
+  getExercise3DMotionSpec,
+  resolveStepIndexFor3DProgress,
+} from '../data/motion3d/registry'
 import {
   CYCLE_STAGE_COUNT,
   getSceneCycleDurationMs,
@@ -34,6 +46,32 @@ import {
   type VideoPlaybackMode,
 } from '../data/exerciseVideoManifest'
 import { BODY_ZONES, BODY_ZONE_LABELS, type Exercise } from '../types/domain'
+
+const LazyExercise3DViewer = lazy(() =>
+  import('./viewer3d/Exercise3DViewer').then((m) => ({
+    default: m.Exercise3DViewer,
+  })),
+)
+
+function hasBrowserWebGL(): boolean {
+  if (typeof document === 'undefined') return false
+  if (
+    typeof navigator !== 'undefined' &&
+    /jsdom/i.test(navigator.userAgent)
+  ) {
+    return false
+  }
+  try {
+    const c = document.createElement('canvas')
+    return Boolean(
+      c.getContext('webgl2') ??
+        c.getContext('webgl') ??
+        c.getContext('experimental-webgl'),
+    )
+  } catch {
+    return false
+  }
+}
 
 export type ExerciseVisualGuideVariant = 'full' | 'live' | 'preview' | 'compact'
 
@@ -1179,6 +1217,17 @@ export function ExerciseVisualGuide({
       ? videoModeState.mode
       : defaultVideoMode
 
+  const motion3DSpec =
+    videoAssetOverride === undefined
+      ? getExercise3DMotionSpec(exercise.id)
+      : undefined
+  const [webglFailed, setWebglFailed] = useState<boolean>(
+    () => !hasBrowserWebGL(),
+  )
+  const handleWebGLUnavailable = useCallback(() => {
+    setWebglFailed(true)
+  }, [])
+
   const preferSvg =
     mediaPrefState.exerciseId === exercise.id ? mediaPrefState.preferSvg : false
   const videoFailed =
@@ -1190,6 +1239,13 @@ export function ExerciseVisualGuide({
     readyVideoAsset !== null &&
     !preferSvg &&
     !videoFailed &&
+    (variant === 'full' || variant === 'live')
+
+  const use3DSurface =
+    !useVideoSurface &&
+    motion3DSpec !== undefined &&
+    !preferSvg &&
+    !webglFailed &&
     (variant === 'full' || variant === 'live')
 
   const cyclePhase = cycleState.exerciseId === exercise.id ? cycleState.phase : 0
@@ -1233,7 +1289,10 @@ export function ExerciseVisualGuide({
     if (!shouldAnimate) {
       return
     }
-    const baseCycleDurationMs = getSceneCycleDurationMs(scene.id)
+    const baseCycleDurationMs =
+      use3DSurface && motion3DSpec
+        ? Math.round(motion3DSpec.cycleDurationSec * 1_000)
+        : getSceneCycleDurationMs(scene.id)
     const effectiveCycleDurationMs =
       activeVideoMode === 'slow_05x'
         ? baseCycleDurationMs * 2
@@ -1265,7 +1324,14 @@ export function ExerciseVisualGuide({
     return () => {
       window.cancelAnimationFrame(rafId)
     }
-  }, [shouldAnimate, scene.id, exercise.id, activeVideoMode])
+  }, [
+    shouldAnimate,
+    scene.id,
+    exercise.id,
+    activeVideoMode,
+    use3DSurface,
+    motion3DSpec,
+  ])
 
   const guideTotalSteps = executionGuide?.execution_steps.length ?? CYCLE_STAGE_COUNT
   const clampedManualStep =
@@ -1282,9 +1348,12 @@ export function ExerciseVisualGuide({
   const twoPhaseSnapshot = isTwoPhaseActive
     ? resolveTwoPhaseTimeline(elapsedMs, guideTotalSteps, {
         holdMsPerStep: STEP_HOLD_DURATION_MS,
-        fluidPhaseMs: readyVideoAsset
-          ? Math.round(readyVideoAsset.duration_sec * 1_000)
-          : TWO_PHASE_FLUID_PREVIEW_MS,
+        fluidPhaseMs:
+          use3DSurface && motion3DSpec
+            ? Math.round(motion3DSpec.cycleDurationSec * 2_000)
+            : readyVideoAsset
+              ? Math.round(readyVideoAsset.duration_sec * 1_000)
+              : TWO_PHASE_FLUID_PREVIEW_MS,
       })
     : null
 
@@ -1352,24 +1421,43 @@ export function ExerciseVisualGuide({
         : twoPhaseSnapshot !== null
           ? twoPhaseSnapshot.phase === 'step_hold'
             ? twoPhaseSnapshot.stepIndex
+            : use3DSurface && motion3DSpec
+              ? resolveStepIndexFor3DProgress(
+                  cyclePhase,
+                  motion3DSpec.stepCueProgress,
+                )
+              : useVideoSurface && readyVideoAsset
+                ? resolveStepIndexForVideoTime(
+                    videoCurrentTimeSec,
+                    readyVideoAsset.step_cue_times_sec,
+                  )
+                : twoPhaseSnapshot.stepIndex
+          : use3DSurface && motion3DSpec
+            ? resolveStepIndexFor3DProgress(
+                cyclePhase,
+                motion3DSpec.stepCueProgress,
+              )
             : useVideoSurface && readyVideoAsset
               ? resolveStepIndexForVideoTime(
                   videoCurrentTimeSec,
                   readyVideoAsset.step_cue_times_sec,
                 )
-              : twoPhaseSnapshot.stepIndex
-          : useVideoSurface && readyVideoAsset
-            ? resolveStepIndexForVideoTime(
-                videoCurrentTimeSec,
-                readyVideoAsset.step_cue_times_sec,
-              )
-            : executionGuide
-              ? Math.floor(elapsedMs / READABLE_COMPACT_STEP_MS) %
-                totalDisplaySteps
-              : sampled.activeStageIndex
+              : executionGuide
+                ? Math.floor(elapsedMs / READABLE_COMPACT_STEP_MS) %
+                  totalDisplaySteps
+                : sampled.activeStageIndex
 
   const activeStep = displaySteps[activeStepIndex] ?? displaySteps[0]
   const displayStepNumber = activeStepIndex + 1
+
+  const resolved3DProgressU =
+    motion3DSpec !== undefined
+      ? clampedManualStep !== undefined ||
+        prefersReducedMotion ||
+        twoPhaseSnapshot?.phase === 'step_hold'
+        ? (motion3DSpec.stepCueProgress[activeStepIndex] ?? 0)
+        : cyclePhase
+      : 0
 
   // Sincronización del elemento <video> con el modo 2 fases, velocidad 0.5x/1x o salto manual de paso
   useEffect(() => {
@@ -1537,7 +1625,23 @@ export function ExerciseVisualGuide({
         ref={containerRef}
         className={`flex flex-col items-center gap-1.5 ${className ?? ''}`}
       >
-        {useVideoSurface && resolvedVideoMp4 ? (
+        {use3DSurface && motion3DSpec ? (
+          <div className="w-60 sm:w-72">
+            <Suspense
+              fallback={
+                <div className="aspect-video w-full rounded-2xl border border-neutral-800 bg-neutral-950" />
+              }
+            >
+              <LazyExercise3DViewer
+                spec={motion3DSpec}
+                progressU={resolved3DProgressU}
+                compact
+                ariaLabel={`Modelo 3D en vivo de ${exercise.name} — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
+                onWebGLUnavailable={handleWebGLUnavailable}
+              />
+            </Suspense>
+          </div>
+        ) : useVideoSurface && resolvedVideoMp4 ? (
           <div className="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950">
             <video
               ref={videoRef}
@@ -1584,9 +1688,15 @@ export function ExerciseVisualGuide({
           />
         )}
         <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
-          {!useVideoSurface && <LateralityLegend leadSide={sampled.leadSide} />}
+          {!use3DSurface && !useVideoSurface && (
+            <LateralityLegend leadSide={sampled.leadSide} />
+          )}
           <span className="text-[10px] font-semibold text-neutral-400">
-            {useVideoSurface ? 'Ritmo real (1×) · ' : '· '}
+            {use3DSurface
+              ? '3D Interactivo (1×) · '
+              : useVideoSurface
+                ? 'Ritmo real (1×) · '
+                : '· '}
             {laterality.shortLabel}
           </span>
         </div>
@@ -1666,7 +1776,8 @@ export function ExerciseVisualGuide({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {readyVideoAsset && !videoFailed && (
+          {((motion3DSpec && !webglFailed) ||
+            (readyVideoAsset && !videoFailed)) && (
             <button
               type="button"
               onClick={() =>
@@ -1679,10 +1790,17 @@ export function ExerciseVisualGuide({
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-950 px-2.5 py-1.5 text-xs font-semibold text-sky-300 transition-colors hover:border-sky-400"
             >
               {preferSvg ? (
-                <>
-                  <Film className="h-3.5 w-3.5" aria-hidden="true" />
-                  Ver vídeo
-                </>
+                readyVideoAsset && !videoFailed ? (
+                  <>
+                    <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                    Ver vídeo
+                  </>
+                ) : (
+                  <>
+                    <Box className="h-3.5 w-3.5" aria-hidden="true" />
+                    Ver 3D
+                  </>
+                )
               ) : (
                 <>
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1756,7 +1874,22 @@ export function ExerciseVisualGuide({
 
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-stretch">
         <div className="flex w-full flex-col items-center justify-center gap-2 sm:w-auto">
-          {useVideoSurface && resolvedVideoMp4 ? (
+          {use3DSurface && motion3DSpec ? (
+            <div className="w-full max-w-[336px] sm:w-80">
+              <Suspense
+                fallback={
+                  <div className="aspect-video w-full rounded-2xl border border-neutral-800 bg-neutral-950" />
+                }
+              >
+                <LazyExercise3DViewer
+                  spec={motion3DSpec}
+                  progressU={resolved3DProgressU}
+                  ariaLabel={`Modelo 3D interactivo de ${exercise.name} — Paso ${displayStepNumber}/${totalDisplaySteps}: ${activeStep.summary}`}
+                  onWebGLUnavailable={handleWebGLUnavailable}
+                />
+              </Suspense>
+            </div>
+          ) : useVideoSurface && resolvedVideoMp4 ? (
             <div className="w-full max-w-[296px] overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950 sm:w-72">
               <video
                 ref={videoRef}
@@ -1817,7 +1950,7 @@ export function ExerciseVisualGuide({
           )}
 
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {!useVideoSurface && (
+            {!use3DSurface && !useVideoSurface && (
               <LateralityLegend leadSide={sampled.leadSide} detailed />
             )}
             <CycleStagePills

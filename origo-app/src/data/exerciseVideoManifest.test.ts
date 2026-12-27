@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getExerciseExecutionGuide } from './exerciseGuides'
-import { getExerciseById } from './exercises'
+import { EXERCISES, getExerciseById } from './exercises'
 import {
   EXERCISE_VIDEO_MANIFEST,
   getExerciseVideoSpec,
@@ -11,22 +11,24 @@ import {
   STEP_HOLD_DURATION_MS,
 } from './exerciseVideoManifest'
 
-describe('ORIGO (RAÍZ) — Manifiesto Piloto Google Flow y Motor 2 Fases (Plan Maestro v1.1 — Fase 2)', () => {
-  it('registra exactamente los 29 ejercicios activos con paridad 1-a-1 de timestamps y presupuesto <= 1 MB por clip', () => {
-    expect(PILOT_VIDEO_EXERCISE_IDS).toHaveLength(29)
-    expect(EXERCISE_VIDEO_MANIFEST).toHaveLength(29)
+describe('ORIGO (RAÍZ) — Manifiesto Completo 113/113 de Vídeos Biomecánicos Modelo B y Motor 2 Fases', () => {
+  it('registra los 113/113 ejercicios del catálogo con paridad 1-a-1 de timestamps y presupuesto <= 1 MB por clip', () => {
+    expect(PILOT_VIDEO_EXERCISE_IDS).toHaveLength(EXERCISES.length)
+    expect(EXERCISE_VIDEO_MANIFEST).toHaveLength(EXERCISES.length)
 
     const seen = new Set<string>()
     let totalEstimatedKb = 0
 
-    for (const id of PILOT_VIDEO_EXERCISE_IDS) {
+    for (const exercise of EXERCISES) {
+      const id = exercise.id
       expect(getExerciseById(id)).toBeDefined()
       const spec = getExerciseVideoSpec(id)
       const guide = getExerciseExecutionGuide(id)
-      expect(spec).toBeDefined()
+      expect(spec, `Falta vídeo en manifiesto para ${id}`).toBeDefined()
       expect(guide).toBeDefined()
       if (!spec || !guide) continue
 
+      expect(spec.status).toBe('ready')
       expect(seen.has(spec.exercise_id)).toBe(false)
       seen.add(spec.exercise_id)
 
@@ -43,15 +45,15 @@ describe('ORIGO (RAÍZ) — Manifiesto Piloto Google Flow y Motor 2 Fases (Plan 
 
       // Rutas locales relativas (cero URLs remotas ni data:)
       expect(spec.mp4_path).toMatch(/^videos\/pilot\/[a-z0-9-]+\.mp4$/)
+      expect(spec.webm_path).toMatch(/^videos\/pilot\/[a-z0-9-]+\.webm$/)
       expect(spec.poster_path).toMatch(/^videos\/pilot\/[a-z0-9-]+\.webp$/)
       expect(spec.visible_equipment.length).toBeGreaterThanOrEqual(1)
       expect(spec.estimated_size_kb).toBeLessThanOrEqual(1024)
       totalEstimatedKb += spec.estimated_size_kb
     }
 
-    expect(totalEstimatedKb).toBeLessThanOrEqual(
-      PILOT_VIDEO_EXERCISE_IDS.length * 1024,
-    )
+    expect(seen.size).toBe(EXERCISES.length)
+    expect(totalEstimatedKb).toBeLessThanOrEqual(EXERCISES.length * 1024)
   })
 
   it('resuelve rutas públicas de vídeo de forma compatible con /, /origo-raiz/ y ./ (Capacitor)', () => {

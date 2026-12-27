@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "mannequin_style": "origo-v2-procedural-11-vertebra",
+  "license": "100% first-party procedural Three.js (MIT) — zero third-party GLB redistribution",
+  "rig_height_m": 1.78,
+  "mat_surface_y_m": 0.016,
+  "physics_invariants": {
+    "audit_sample_fps": 24,
+    "max_anchor_drift_mm": 1.5,
+    "max_bone_stretch_mm": 1.5,
+    "max_ground_penetration_mm": 12.0,
+    "max_knee_bend_deg": 158,
+    "max_elbow_bend_deg": 158,
+    "max_loop_seam_jump_mm": 60.0
+  },
+  "visual_audit": {
+    "required_camera_angles": ["lateral", "three_quarter", "frontal"],
+    "keyframes_per_angle": 6,
+    "frame_width_px": 640,
+    "frame_height_px": 360,
+    "video_fps": 24,
+    "video_width_px": 960,
+    "video_height_px": 540
+  },
+  "palette_v2": {
+    "studio_bg_hex": "#101114",
+    "mat_hex": "#24272e",
+    "body_shell_hex": "#d2c5b6",
+    "waist_loft_hex": "#c8b7a4",
+    "joint_socket_hex": "#3b3430",
+    "vertebra_disc_hex": "#c8763e",
+    "shorts_hex": "#23262d",
+    "waistband_hex": "#17191f"
+  },
+  "archetypes": [
+    "sagittal_wave",
+    "primal_locomotion",
+    "rotational_spiral",
+    "frontal_squat",
+    "standing_hinge",
+    "elastic_plyo",
+    "suspension_hang",
+    "prop_coupled"
+  ]
+}
