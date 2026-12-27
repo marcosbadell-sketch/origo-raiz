@@ -195,7 +195,11 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     const clubbellExercise = getExerciseById('equip-clubbell-shield-mill')!
     const clubbellGuide = getExerciseExecutionGuide('equip-clubbell-shield-mill')!
     const container = mountComponent(
-      <ExerciseVisualGuide exercise={clubbellExercise} variant="live" />,
+      <ExerciseVisualGuide
+        exercise={clubbellExercise}
+        variant="live"
+        videoAssetOverride={null}
+      />,
     )
 
     const svg = container.querySelector<SVGSVGElement>('svg[data-scene-id]')
@@ -261,6 +265,7 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
         exercise={splitLunges}
         variant="full"
         initialMode="normal_1x"
+        videoAssetOverride={null}
       />,
     )
     const altSvg =
@@ -313,6 +318,7 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
         exercise={broadJumpEx}
         variant="full"
         initialMode="normal_1x"
+        videoAssetOverride={null}
       />,
     )
     const jumpSvg =
@@ -339,7 +345,11 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     const squatsEx = getExerciseById('leon-continuous-squats')!
     installManualRafController()
     const squatContainer = mountComponent(
-      <ExerciseVisualGuide exercise={squatsEx} variant="full" />,
+      <ExerciseVisualGuide
+        exercise={squatsEx}
+        variant="full"
+        videoAssetOverride={null}
+      />,
     )
     const squatSvg =
       squatContainer.querySelector<SVGSVGElement>('svg[data-scene-id]')
@@ -366,7 +376,11 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     installMatchMediaMock(true)
     const reducedRaf = installManualRafController()
     const reducedContainer = mountComponent(
-      <ExerciseVisualGuide exercise={clubbellExercise} variant="full" />,
+      <ExerciseVisualGuide
+        exercise={clubbellExercise}
+        variant="full"
+        videoAssetOverride={null}
+      />,
     )
     const reducedSvg =
       reducedContainer.querySelector<SVGSVGElement>('svg[data-scene-id]')
@@ -497,15 +511,15 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
     expect(hibSvg?.getAttribute('data-animation-state')).toBe('playing')
   })
 
-  it('reproduce en bucle automático la animación del ejercicio activo dentro de HuntTimerOverlay y cambia al avanzar de bloque', () => {
+  it('reproduce en bucle automático el vídeo biomecánico del ejercicio activo dentro de HuntTimerOverlay y cambia al avanzar de bloque', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-09T10:00:00.000Z'))
     installMatchMediaMock(false)
-    const { stepFrame } = installManualRafController()
+    installManualRafController()
 
     const plan = makeCustomPlan([
       {
-        exercise_id: 'equip-staff-pass-windmill',
+        exercise_id: 'exp-staff-seated-thoracic-spiral',
         phase: 'stalking_dns',
         planned_duration_sec: 45,
         completed: false,
@@ -554,21 +568,16 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
       />,
     )
 
-    const liveSvg1 =
-      container.querySelector<SVGSVGElement>('svg[data-scene-id]')
-    expect(liveSvg1).not.toBeNull()
-    expect(liveSvg1?.getAttribute('viewBox')).toBe('0 0 220 146')
-    expect(liveSvg1?.getAttribute('data-scene-id')).toBe('svg:wooden-staff')
-    expect(liveSvg1?.getAttribute('data-apparatus')).toBe('staff')
-    expect(liveSvg1?.getAttribute('data-animation-state')).toBe('playing')
-
-    // Reproducción continua activa en el entrenamiento en vivo
-    stepFrame(0)
-    stepFrame(100)
-    stepFrame(200)
-    stepFrame(300)
-    expect(Number(liveSvg1?.getAttribute('data-cycle-progress'))).toBeGreaterThan(
-      0,
+    const liveVideo1 = container.querySelector<HTMLVideoElement>(
+      'video[data-video-exercise]',
+    )
+    expect(liveVideo1).not.toBeNull()
+    expect(liveVideo1?.getAttribute('data-video-exercise')).toBe(
+      'exp-staff-seated-thoracic-spiral',
+    )
+    expect(liveVideo1?.getAttribute('data-video-mode')).toBe('normal_1x')
+    expect(liveVideo1?.getAttribute('poster')).toContain(
+      'exp-staff-seated-thoracic-spiral.webp',
     )
 
     // Saltar al siguiente bloque (pasa por cierre de fase y arranca bloque de trineo)
@@ -594,13 +603,17 @@ describe('ORIGO (RAÍZ) — Motor de animación SVG continua en sesión y en viv
       nextPhaseBtn!.click()
     })
 
-    const liveSvg2 =
-      container.querySelector<SVGSVGElement>('svg[data-scene-id]')
-    expect(liveSvg2).not.toBeNull()
-    expect(liveSvg2?.getAttribute('data-scene-id')).toBe('svg:sled-drive')
-    expect(liveSvg2?.getAttribute('data-apparatus')).toBe('sled')
-    expect(liveSvg2?.getAttribute('data-animation-state')).toBe('playing')
-    expect(liveSvg2?.getAttribute('data-cycle-stages')).toBe('4')
+    const liveVideo2 = container.querySelector<HTMLVideoElement>(
+      'video[data-video-exercise]',
+    )
+    expect(liveVideo2).not.toBeNull()
+    expect(liveVideo2?.getAttribute('data-video-exercise')).toBe(
+      'equip-heavy-sled-push',
+    )
+    expect(liveVideo2?.getAttribute('data-video-mode')).toBe('normal_1x')
+    expect(liveVideo2?.getAttribute('poster')).toContain(
+      'equip-heavy-sled-push.webp',
+    )
   })
 
   it('ubica un único botón "Generar Sesión del Día" junto a "Test de estado físico" en la cabecera superior de Hoy y genera la sesión con animaciones', async () => {

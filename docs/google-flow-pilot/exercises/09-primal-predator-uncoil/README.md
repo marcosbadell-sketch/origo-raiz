@@ -1,14 +1,11 @@
-# 09 — El Despertar del Depredador (`primal-predator-uncoil`)
+# 09 — Despliegue del Depredador (`primal-predator-uncoil`)
 
-- **Plano de cámara:** `three_quarter`
-- **Duración objetivo:** `8 s` (velocidad real fluida — Opción C; la app gestiona las pausas de 3 s en Fase 1)
+- **Equivalencia biomecánica exacta en inglés (para prompts):** *Deep Primal Squat Bilateral Thoracic Rotation into Standing Overhead Y-Reach Triple Extension on Tiptoes*
+- **Plano de cámara:** `three_quarter` (reencuadre amplio `Gate 0A` con 55 % de techo libre para la triple extensión en Y de puntillas)
+- **Duración final integrada:** `19,75 s` (`474` frames a `24 fps`, `4 × 5 s` bilateral en bucle cerrado)
 - **Equipamiento visible:** Esterilla / Suelo técnico
-- **Ingrediente personaje (Opción 1):** `../../references/character/atleta-origo-single-standing.jpg`
-- **Ingrediente equipamiento (Opción 1):** `../../references/equipment/studio-mat-three-quarter.jpg`
-- **Fotograma inicial (Opción 2):** `start-frame.jpg`
-- **Prompt exacto:** `prompt.txt`
-- **Descarga raw de Google Flow:** `raw/primal-predator-uncoil.mp4`
-- **Salida comprimida final:** `origo-app/public/videos/pilot/primal-predator-uncoil.mp4` + `.webm` + `.webp`
-
-## Control Biomecánico Obligatorio (Gate 2A)
-Talones apoyados en el fondo de la sentadilla, mirada siguiendo la mano que rota arriba y extensión completa en "Y" de puntillas.
+- **Keyframes 2K (`Nano Banana 2.1`):** `start-frame.jpg` (`Gate 0A` amplio), `rot-right.jpg`, `rot-left.jpg`, `peak-standing-y.jpg`
+- **Clips raw (`gemini-omni-1.2-flash`, `720p`, `5 s`):** `09_clip1_api.mp4`..`09_clip4_api.mp4` (`3/4 hard_cut` + `0,12 s` xfade en `3→4`: `SSIM 0,9735–0,9770 / PSNR 38,87–42,39 dB`)
+- **Salida comprimida final (`CRF 24`, `960×540`, `24 fps`, `-an`, `+faststart`):**
+  - `origo-app/public/videos/pilot/primal-predator-uncoil.mp4` (`689,5 KB`, espejo `primal-predator-uncoil-final.mp4`)
+  - `.webm` (`373,6 KB`) · `.webp` (`12,9 KB`) · `step_cue_times_sec: [1.2, 4.2, 9.2, 11.8, 14.3, 17.5]` (`estimated_size_kb: 703`)
